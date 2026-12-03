@@ -1,3 +1,6 @@
+<!-- markdownlint-disable-next-line MD033 -->
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/0-draft/.github/main/images/marks/aws-credentials-dark.png"><img alt="" src="https://raw.githubusercontent.com/0-draft/.github/main/images/marks/aws-credentials-light.png" width="96"></picture>
+
 # aws-credentials
 
 [![ci](https://github.com/0-draft/aws-credentials/actions/workflows/ci.yml/badge.svg)](https://github.com/0-draft/aws-credentials/actions/workflows/ci.yml)
