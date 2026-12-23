@@ -1,6 +1,6 @@
 # Credential Paths: How Workloads and Humans Actually Get STS Credentials
 
-_Last verified: 2026-11-11_
+_Last verified: 2026-11-11; `aws login`, `GetSessionToken`, IAM Roles Anywhere and the previews on 2026-12-24_
 
 Every AWS API call that is not anonymous is signed with SigV4 using an access key. Short-term keys (`ASIA...` access key ID plus a session token) almost always come out of AWS STS, but not always from a call that _your_ code makes. This chapter walks through each delivery path end to end: who calls what, which endpoint is hit, what the token looks like, how long the result lives, and where people trip.
 
@@ -243,6 +243,10 @@ SDK  -> Sign-In  : refresh every 15 min (as needed) until the session limit
 - Older SDKs: expose it through `credential_process = aws configure export-credentials --profile signin --format process` ([CLI guide](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html)).
 - Which STS operation Sign-In uses internally is not documented (unverified). The CLI reference example shows the resulting identity as an `assumed-role` ARN for a role session ([CLI reference](https://docs.aws.amazon.com/cli/latest/reference/login/index.html)).
 
+### AWS Credential Daemon (Preview)
+
+In preview since 2026-12-01, for macOS and Linux. `credsd` is an open-source local credential manager. It seals AWS credentials and third-party secrets under a hardware-backed key instead of leaving them in plaintext files, refreshes sessions in the background, and hands out temporary credentials on demand. It can apply a scope-down policy per caller and logs each issuance locally. The AWS CLI can store its credentials there, also in preview ([What's New](https://aws.amazon.com/about-aws/whats-new/2026/12/aws-credential-daemon/)).
+
 ### SAML 2.0 Federation (Okta, Entra ID, AD FS, ...)
 
 ```text
@@ -393,6 +397,10 @@ Ext svc -> Ext svc      : verify signature, iss, aud, sub, exp; map claims to pe
 - Control: `sts:GetWebIdentityToken` permission plus condition keys `sts:IdentityTokenAudience`, `sts:SigningAlgorithm`, `sts:DurationSeconds`, usable in identity policies, SCPs, RCPs and VPC endpoint policies ([AWS News Blog](https://aws.amazon.com/blogs/aws/simplify-access-to-external-services-using-aws-iam-outbound-identity-federation/)).
 - Cross-partition (since 2026-11): the destination partition's STS can be the relying party. Create an IAM OIDC provider there for the source account's issuer URL, request the token with exactly one `Audience` (multi-audience tokens are rejected; [setup](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_outbound_cross_partition_setup.html), [controls](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_outbound_cross_partition_controls.html)), and call `AssumeRoleWithWebIdentity` at a Regional endpoint in the destination partition. Tokens are rejected for `AssumeRoleWithWebIdentity` in the same partition (use `AssumeRole`). Session requests carry `aws:CrossPartitionSourceRegion` ([global condition keys](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html)); CloudTrail links both sides through `webIdentityTokenId` ([auditing](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_outbound_cross_partition_auditing.html), [IAM User Guide](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_outbound_cross_partition.html), [What's New](https://aws.amazon.com/about-aws/whats-new/2026/11/aws-sts-cross-partition/)).
 - Pitfall: external services must pin the account-specific `iss` _and_ check `sub`/`aud`; trusting all of `*.tokens.sts.global.api.aws` would trust every AWS account.
+
+### AWS IAM Credential Broker (Preview)
+
+In public preview since 2026-11-29. It covers the external services that outbound federation cannot: the ones that do not accept a JWT from AWS. The workload calls Credential Broker with its own IAM credentials (SigV4), and gets back an OAuth access token or an API key for the outside system. Credential Broker does not issue credentials itself. It obtains them from the identity provider, authorization server or SaaS platform, and keeps client secrets and API keys in AWS Secrets Manager. If the service does accept a JWT, AWS recommends `GetWebIdentityToken` instead ([IAM User Guide](https://docs.aws.amazon.com/IAM/latest/UserGuide/credential-broker.html), [What's New](https://aws.amazon.com/about-aws/whats-new/2026/11/aws-iam-credential-broker-preview/)).
 
 ### Centralized Root Access (`AssumeRoot`)
 

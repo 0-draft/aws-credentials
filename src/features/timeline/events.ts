@@ -24,6 +24,8 @@ const CATEGORY_CHAPTER: Record<Category, string> = {
 
 /** Events explained somewhere other than their category's chapter, keyed by English title. */
 const CHAPTER_OVERRIDE: Record<string, string> = {
+  "AWS IAM Credential Broker (preview)": "paths",
+  "AWS Credential Daemon (preview)": "paths",
   "GitHub OIDC without thumbprints": "trust",
   "OIDC thumbprints optional": "trust",
   "RCPs cover STS": "trust",
@@ -472,6 +474,20 @@ export const EVENTS: TimelineEvent[] = [
     source: "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-iam/",
   },
   {
+    date: "2026-11-29",
+    category: "federation",
+    title: {
+      en: "AWS IAM Credential Broker (preview)",
+      ja: "AWS IAM Credential Broker (プレビュー)",
+    },
+    detail: {
+      en: "Fetches OAuth tokens and API keys for outside services that do not accept a JWT from AWS.",
+      ja: "AWS が発行する JWT を受け付けない外部サービス向けに、OAuth トークンや API キーを取得します。",
+    },
+    source:
+      "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-iam-credential-broker-preview/",
+  },
+  {
     date: "2026-12-01",
     category: "api",
     title: {
@@ -484,6 +500,19 @@ export const EVENTS: TimelineEvent[] = [
     },
     source:
       "https://aws.amazon.com/about-aws/whats-new/2026/12/aws-iam-agent-workload-identity/",
+  },
+  {
+    date: "2026-12-01",
+    category: "api",
+    title: {
+      en: "AWS Credential Daemon (preview)",
+      ja: "AWS Credential Daemon (プレビュー)",
+    },
+    detail: {
+      en: "Seals credentials on your machine under a hardware-backed key instead of leaving them in plaintext files.",
+      ja: "手元のマシンの認証情報を平文ファイルに置かず、ハードウェアで保護された鍵で封印します。",
+    },
+    source: "https://aws.amazon.com/about-aws/whats-new/2026/12/aws-credential-daemon/",
   },
   {
     date: "2026-12-08",

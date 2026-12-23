@@ -92,7 +92,9 @@ This timeline lists the AWS Security Token Service (STS) launches and behavior c
 - 2026-11: cross-partition identity federation. A workload exchanges a `GetWebIdentityToken` JWT from its own partition for credentials in another partition with `AssumeRoleWithWebIdentity`, across `aws`, `aws-cn`, `aws-us-gov`, and `aws-eusc` ([What's New](https://aws.amazon.com/about-aws/whats-new/2026/11/aws-sts-cross-partition/), [IAM User Guide](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_outbound_cross_partition.html)).
 - 2026-11-19: `GetScopedCredentials`: a weaker copy of the current session, same identity with fewer permissions or a shorter life ([What's New](https://aws.amazon.com/about-aws/whats-new/2026/11/sts-getscopedcredentials/)).
 - 2026-11-25: trusted identity propagation extends from Identity Center to IAM federation, IAM Roles Anywhere and outbound JWTs (`SubjectMode`) ([What's New](https://aws.amazon.com/about-aws/whats-new/2026/11/aws-iam/)).
+- 2026-11-29: AWS IAM Credential Broker (preview) fetches OAuth tokens and API keys for external services that do not accept an AWS-issued JWT ([What's New](https://aws.amazon.com/about-aws/whats-new/2026/11/aws-iam-credential-broker-preview/)).
 - 2026-12-01: agent and workload identity (preview) adds `GetCertificate`, `GetTrustBundles` and `IssueWorkloadIdentityContext` ([What's New](https://aws.amazon.com/about-aws/whats-new/2026/12/aws-iam-agent-workload-identity/)).
+- 2026-12-01: AWS Credential Daemon (preview) keeps local credentials sealed under a hardware-backed key instead of in plaintext files ([What's New](https://aws.amazon.com/about-aws/whats-new/2026/12/aws-credential-daemon/)).
 - 2026-12-08: an OIDC provider can limit the role, session name and duration with claims in the token ([What's New](https://aws.amazon.com/about-aws/whats-new/2026/12/sts-oidc-federation-controls/)).
 
 ## Current API surface (2026-12)
