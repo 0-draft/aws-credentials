@@ -1,7 +1,7 @@
 import type { L } from "@/i18n/lang";
 
 /**
- * The 34 commercial Regions as of 2026-11-11 (docs/02-endpoints.md, "Commercial
+ * The 35 commercial Regions as of 2026-12-24 (docs/02-endpoints.md, "Commercial
  * Region endpoint table"). Hostnames are not stored: they follow one pattern per
  * family, built in hostname.ts, so the table cannot drift from the builder.
  */
@@ -110,6 +110,10 @@ export const REGIONS: Region[] = [
   r("me-central-1", "Middle East (UAE)", "中東 (アラブ首長国連邦)", true),
   r("me-south-1", "Middle East (Bahrain)", "中東 (バーレーン)", true),
   r("mx-central-1", "Mexico (Central)", "メキシコ (中部)", true, { vpceListed: false }),
+  r("sa-west-1", "South America (Chile)", "南米 (チリ)", true, {
+    vpceListed: false,
+    missingFromIamTable: true,
+  }),
 ];
 
 export const regionByCode = (code: string) => REGIONS.find((x) => x.code === code);
