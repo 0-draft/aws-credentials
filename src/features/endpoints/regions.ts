@@ -110,6 +110,7 @@ export const REGIONS: Region[] = [
   r("me-central-1", "Middle East (UAE)", "中東 (アラブ首長国連邦)", true),
   r("me-south-1", "Middle East (Bahrain)", "中東 (バーレーン)", true),
   r("mx-central-1", "Mexico (Central)", "メキシコ (中部)", true, { vpceListed: false }),
+  // optIn is inferred: AWS lists no opt-in status for Chile yet (docs/02-endpoints.md).
   r("sa-west-1", "South America (Chile)", "南米 (チリ)", true, {
     vpceListed: false,
     missingFromIamTable: true,
