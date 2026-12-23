@@ -1,6 +1,6 @@
 # AWS STS Operations, Security, and Troubleshooting
 
-_Last verified: 2026-10-10_
+_Last verified: 2026-10-10; quotas on 2026-12-24_
 
 This chapter covers how AWS Security Token Service (STS) behaves in production: what CloudTrail records, how quotas and throttling work, what it costs, every documented error and its fix, the threat model for temporary credentials, and a hardening checklist. Each claim links to its source. Claims marked "(unverified)" could not be confirmed in an official AWS source.
 

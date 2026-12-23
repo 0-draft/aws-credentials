@@ -1,6 +1,6 @@
 # AWS STS Endpoints Deep Dive
 
-_Last verified: 2026-11-11. Every claim links to its source. Anything not confirmed in official AWS material is marked "(unverified)". Where AWS documents disagree with each other, both are quoted._
+_Last verified: 2026-11-11; the Region table again on 2026-12-24. Every claim links to its source. Anything not confirmed in official AWS material is marked "(unverified)". Where AWS documents disagree with each other, both are quoted._
 
 ## TL;DR
 
@@ -328,7 +328,7 @@ There are 35 commercial Regions: 17 default-enabled and 18 opt-in. The Region li
 
 Notes:
 
-- The IAM "AWS STS Regions and endpoints" table, as published on 2026-12-24, omits `ap-east-2` (Taipei), `ap-southeast-6` (New Zealand) and `sa-west-1` (Chile). The General Reference includes all three. The Account Management guide lists the first two as opt-in and does not list `sa-west-1` yet; it is opt-in by the rule that every Region launched after 2019-03-20 is.
+- The IAM "AWS STS Regions and endpoints" table, as published on 2026-12-24, omits `ap-east-2` (Taipei), `ap-southeast-6` (New Zealand) and `sa-west-1` (Chile). The General Reference includes all three. The Account Management guide lists the first two as opt-in and does not list `sa-west-1` yet; its opt-in status, and so the count of 18, is inferred from the rule that every Region launched after 2019-03-20 is opt-in (unverified).
 - "Not listed" means the Region is absent from the IAM User Guide's STS VPC endpoint list, which names 33 Regions as of 2026-12-24 ([IAM: interface VPC endpoints](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_interface_vpc_endpoints.html)). Whether those six Regions actually offer the endpoint is unverified. The list may simply be stale, because the PrivateLink service catalog lists `com.amazonaws.{region}.sts` without Region restrictions ([PrivateLink: AWS services that integrate](https://docs.aws.amazon.com/vpc/latest/privatelink/aws-services-privatelink-support.html)). Check with `aws ec2 describe-vpc-endpoint-services` in the target Region.
 - FIPS dual-stack hostnames (`sts-fips.<region>.api.aws`) exist for the same six Regions that have FIPS.
 
