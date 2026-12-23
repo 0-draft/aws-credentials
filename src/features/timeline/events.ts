@@ -28,6 +28,7 @@ const CHAPTER_OVERRIDE: Record<string, string> = {
   "OIDC thumbprints optional": "trust",
   "RCPs cover STS": "trust",
   "Provider-specific OIDC claims": "trust",
+  "Session limits set by the OIDC provider": "trust",
   "STS over PrivateLink": "endpoints",
 };
 
@@ -445,6 +446,58 @@ export const EVENTS: TimelineEvent[] = [
       ja: "あるパーティションの `GetWebIdentityToken` の JWT を、別パーティションのロールに対する `AssumeRoleWithWebIdentity` で交換できるようになりました (`aws`、`aws-cn`、`aws-us-gov`、`aws-eusc`)。",
     },
     source: "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-sts-cross-partition/",
+  },
+  {
+    date: "2026-11-19",
+    category: "api",
+    title: { en: "GetScopedCredentials", ja: "GetScopedCredentials" },
+    detail: {
+      en: "Cuts a weaker copy of the current session: same identity, fewer permissions, a shorter life, or both.",
+      ja: "今のセッションの弱いコピーを作る API です。ID はそのままで、権限か有効期間、またはその両方を絞れます。",
+    },
+    source:
+      "https://aws.amazon.com/about-aws/whats-new/2026/11/sts-getscopedcredentials/",
+  },
+  {
+    date: "2026-11-25",
+    category: "policy",
+    title: {
+      en: "Identity propagation beyond Identity Center",
+      ja: "ID の伝播が Identity Center 以外にも",
+    },
+    detail: {
+      en: "Trusted identity propagation now covers IAM federation and Roles Anywhere, and outbound JWTs can name the person behind the session.",
+      ja: "信頼された ID の伝播が IAM フェデレーションと Roles Anywhere に広がりました。アウトバウンド JWT にも、セッションの背後にいる本人を入れられます。",
+    },
+    source: "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-iam/",
+  },
+  {
+    date: "2026-12-01",
+    category: "api",
+    title: {
+      en: "Agent and workload identity (preview)",
+      ja: "エージェント / ワークロード ID (プレビュー)",
+    },
+    detail: {
+      en: "STS issues SPIFFE identities: `GetCertificate`, `GetTrustBundles`, `IssueWorkloadIdentityContext`, and JWT-SVIDs from `GetWebIdentityToken`.",
+      ja: "STS が SPIFFE の ID を発行します。`GetCertificate`・`GetTrustBundles`・`IssueWorkloadIdentityContext` が加わり、`GetWebIdentityToken` は JWT-SVID も返せます。",
+    },
+    source:
+      "https://aws.amazon.com/about-aws/whats-new/2026/12/aws-iam-agent-workload-identity/",
+  },
+  {
+    date: "2026-12-08",
+    category: "federation",
+    title: {
+      en: "Session limits set by the OIDC provider",
+      ja: "OIDC プロバイダー側からのセッション制限",
+    },
+    detail: {
+      en: "Claims in the token can name the allowed roles, the session name and the maximum duration for `AssumeRoleWithWebIdentity`.",
+      ja: "`AssumeRoleWithWebIdentity` で引き受けてよいロール、セッション名、最大時間を、トークンのクレームで指定できるようになりました。",
+    },
+    source:
+      "https://aws.amazon.com/about-aws/whats-new/2026/12/sts-oidc-federation-controls/",
   },
 ];
 

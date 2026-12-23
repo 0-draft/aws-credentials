@@ -1,8 +1,8 @@
 # AWS STS Timeline
 
-_Last verified: 2026-11-11_
+_Last verified: 2026-12-24_
 
-This timeline lists the AWS Security Token Service (STS) launches and behavior changes that matter for design and operations, from the 2011 launch to November 2026. Each entry links to a primary source where one exists. Dates come from AWS What's New posts, AWS blogs, or the API reference. Entries marked "(unverified)" could not be tied to an official AWS source.
+This timeline lists the AWS Security Token Service (STS) launches and behavior changes that matter for design and operations, from the 2011 launch to December 2026. Each entry links to a primary source where one exists. Dates come from AWS What's New posts, AWS blogs, or the API reference. Entries marked "(unverified)" could not be tied to an official AWS source.
 
 ## At a glance
 
@@ -31,6 +31,10 @@ This timeline lists the AWS Security Token Service (STS) launches and behavior c
 | 2026-08 | Outbound identity federation in the AWS European Sovereign Cloud | Sovereign Region support |
 | 2026-09 | Single 4,096-byte session token limit with metrics; VPC endpoints for OIDC discovery | Predictable `PackedPolicyTooLarge`; private JWKS |
 | 2026-11 | Cross-partition identity federation | Temporary credentials across partitions without IAM user keys |
+| 2026-11 | `GetScopedCredentials`: a weaker copy of the current session, same identity with fewer permissions or a shorter life | Scoping down at runtime, without another role |
+| 2026-11 | Trusted identity propagation extends from Identity Center to IAM federation, IAM Roles Anywhere and outbound JWTs (`SubjectMode`) | The person behind a shared role shows up in policies and CloudTrail |
+| 2026-12 | Agent and workload identity (preview) adds `GetCertificate`, `GetTrustBundles` and `IssueWorkloadIdentityContext` | SPIFFE IDs, X509-SVIDs and JWT-SVIDs from STS |
+| 2026-12 | An OIDC provider can limit the role, session name and duration with claims in the token | Limits set by the IdP, not only by the trust policy |
 
 ## Detailed entries
 
@@ -86,10 +90,14 @@ This timeline lists the AWS Security Token Service (STS) launches and behavior c
 - 2026-09: one 4,096-byte session token limit replaces the separate packed-policy and token limits. Responses add `SessionTokenSize` and `SessionTokenUtilization` (`PackedPolicySize` is deprecated). CloudWatch gains `AWS/STS` metrics, and the `MinimumSessionTokenSize` parameter supports testing ([What's New](https://aws.amazon.com/about-aws/whats-new/2026/09/aws-sts/), [AWS Security Blog](https://aws.amazon.com/blogs/security/aws-sts-simplifies-session-token-size-limits-and-adds-session-token-size-monitoring/)).
 - 2026-09: interface VPC endpoints for the outbound identity federation OIDC discovery and JWKS endpoints ([What's New](https://aws.amazon.com/about-aws/whats-new/2026/09/aws-sts-vpc-oidc/)).
 - 2026-11: cross-partition identity federation. A workload exchanges a `GetWebIdentityToken` JWT from its own partition for credentials in another partition with `AssumeRoleWithWebIdentity`, across `aws`, `aws-cn`, `aws-us-gov`, and `aws-eusc` ([What's New](https://aws.amazon.com/about-aws/whats-new/2026/11/aws-sts-cross-partition/), [IAM User Guide](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_outbound_cross_partition.html)).
+- 2026-11-19: `GetScopedCredentials`: a weaker copy of the current session, same identity with fewer permissions or a shorter life ([What's New](https://aws.amazon.com/about-aws/whats-new/2026/11/sts-getscopedcredentials/)).
+- 2026-11-25: trusted identity propagation extends from Identity Center to IAM federation, IAM Roles Anywhere and outbound JWTs (`SubjectMode`) ([What's New](https://aws.amazon.com/about-aws/whats-new/2026/11/aws-iam/)).
+- 2026-12-01: agent and workload identity (preview) adds `GetCertificate`, `GetTrustBundles` and `IssueWorkloadIdentityContext` ([What's New](https://aws.amazon.com/about-aws/whats-new/2026/12/aws-iam-agent-workload-identity/)).
+- 2026-12-08: an OIDC provider can limit the role, session name and duration with claims in the token ([What's New](https://aws.amazon.com/about-aws/whats-new/2026/12/sts-oidc-federation-controls/)).
 
-## Current API surface (2026-11)
+## Current API surface (2026-12)
 
-The STS API Reference lists 11 actions: `AssumeRole`, `AssumeRoleWithSAML`, `AssumeRoleWithWebIdentity`, `AssumeRoot`, `DecodeAuthorizationMessage`, `GetAccessKeyInfo`, `GetCallerIdentity`, `GetDelegatedAccessToken`, `GetFederationToken`, `GetSessionToken`, and `GetWebIdentityToken` ([STS API Reference: Actions](https://docs.aws.amazon.com/STS/latest/APIReference/API_Operations.html)).
+The STS API Reference lists 15 actions: `AssumeRole`, `AssumeRoleWithSAML`, `AssumeRoleWithWebIdentity`, `AssumeRoot`, `DecodeAuthorizationMessage`, `GetAccessKeyInfo`, `GetCallerIdentity`, `GetCertificate`, `GetDelegatedAccessToken`, `GetFederationToken`, `GetScopedCredentials`, `GetSessionToken`, `GetTrustBundles`, `GetWebIdentityToken`, and `IssueWorkloadIdentityContext` ([STS API Reference: Actions](https://docs.aws.amazon.com/STS/latest/APIReference/API_Operations.html)).
 
 ## Sources
 
