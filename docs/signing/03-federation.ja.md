@@ -6,7 +6,7 @@
 
 ## 古典的な 6 つの発行 API
 
-STS は単一の関数ではない。従来型の 3 点セットのクレデンシャルを返すのは次の 6 操作。アウトバウンドフェデレーション用の `GetWebIdentityToken` を含む STS の全 11 操作は [API operations](../03-api-operations.md) にある。
+STS は単一の関数ではない。従来型の 3 点セットのクレデンシャルを新しく発行するのは次の 6 操作 (2026 年 11 月に加わった `GetScopedCredentials` は、手元のクレデンシャルの権限を絞る)。アウトバウンドフェデレーション用の `GetWebIdentityToken` を含む STS の全 15 操作は [API operations](../03-api-operations.md) にある。
 
 | API | 入り口の条件 | 上限 |
 | --- | --- | --- |

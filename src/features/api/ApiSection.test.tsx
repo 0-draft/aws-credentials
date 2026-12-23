@@ -48,7 +48,7 @@ describe("ApiSection", () => {
       </LangProvider>,
     );
     expect(
-      screen.getByRole("heading", { name: "窓口は 1 つではなく 11 個" }),
+      screen.getByRole("heading", { name: "窓口は 1 つではなく 15 個" }),
     ).toBeInTheDocument();
   });
 });

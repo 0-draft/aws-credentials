@@ -12,10 +12,10 @@ export function ApiSection() {
     <Section
       id="api"
       index={chapter("api")}
-      title={{ en: "Eleven windows, not one", ja: "窓口は 1 つではなく 11 個" }}
+      title={{ en: "Fifteen windows, not one", ja: "窓口は 1 つではなく 15 個" }}
       lede={{
-        en: "STS gets explained as AssumeRole. The API Reference lists 11 operations: three hand out role credentials, four hand out other short-lived keys, one signs JWTs for the outside world, and three only answer questions.",
-        ja: "STS というと AssumeRole の話になりがちですが、API リファレンスには 11 個のオペレーションがあります。ロールの認証情報を出すのが 3 つ、それ以外の短期キーを出すのが 4 つ、外部向けの JWT に署名するのが 1 つ、質問に答えるだけのものが 3 つです。",
+        en: "STS gets explained as AssumeRole. The API Reference lists 15 operations: three hand out role credentials, five hand out other short-lived keys, two issue proof of identity for someone else to check, one is only for AWS services, and four only answer questions.",
+        ja: "STS というと AssumeRole の話になりがちですが、API リファレンスには 15 個のオペレーションがあります。ロールの認証情報を出すのが 3 つ、それ以外の短期キーを出すのが 5 つ、相手に見せる身元証明を出すのが 2 つ、AWS サービス専用が 1 つ、質問に答えるだけのものが 4 つです。",
       }}
     >
       <P>
@@ -34,6 +34,13 @@ export function ApiSection() {
       >
         <TicketWindows />
       </Figure>
+
+      <Callout kind="new">
+        {{
+          en: "Four operations arrived in late 2026. `GetScopedCredentials` (November) cuts a weaker copy of your current session. `GetCertificate`, `GetTrustBundles` and `IssueWorkloadIdentityContext` belong to agent and workload identity, in preview since December. All four are on Regional endpoints only.",
+          ja: "2026 年の終わりに 4 つ増えました。`GetScopedCredentials` (11 月) は今のセッションの弱いコピーを作ります。`GetCertificate`・`GetTrustBundles`・`IssueWorkloadIdentityContext` は、12 月からプレビュー中のエージェント / ワークロード ID のものです。4 つともリージョナルエンドポイント限定です。",
+        }}
+      </Callout>
 
       <Callout kind="new">
         {{
@@ -66,7 +73,7 @@ export function ApiSection() {
       </Figure>
 
       <Figure
-        title={{ en: "All eleven side by side", ja: "11 個を横並びで比較" }}
+        title={{ en: "All fifteen side by side", ja: "15 個を横並びで比較" }}
         hint={{
           en: "Scroll sideways inside the table on small screens.",
           ja: "狭い画面では表の中を横にスクロールできます。",

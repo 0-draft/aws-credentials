@@ -1,7 +1,7 @@
 import type { L } from "@/i18n/lang";
 
 /**
- * Every operation in the STS API Reference (11 as of 2026-11-11), with the
+ * Every operation in the STS API Reference (15 as of 2026-12-24), with the
  * facts the chapter draws. Source: docs/03-api-operations.md, which cites the
  * API Reference page for each one. Values marked unverified there are either
  * left out here or labelled in the copy.
@@ -15,13 +15,17 @@ export type OpId =
   | "GetSessionToken"
   | "GetFederationToken"
   | "GetDelegatedAccessToken"
+  | "GetScopedCredentials"
   | "GetWebIdentityToken"
+  | "GetCertificate"
+  | "IssueWorkloadIdentityContext"
   | "GetCallerIdentity"
   | "GetAccessKeyInfo"
-  | "DecodeAuthorizationMessage";
+  | "DecodeAuthorizationMessage"
+  | "GetTrustBundles";
 
 /** How the chapter groups the ticket windows. */
-export type Family = "role" | "direct" | "out" | "intro";
+export type Family = "role" | "direct" | "out" | "service" | "intro";
 
 export const FAMILIES: { id: Family; label: L; blurb: L; color: string }[] = [
   {
@@ -37,26 +41,35 @@ export const FAMILIES: { id: Family; label: L; blurb: L; color: string }[] = [
     id: "direct",
     label: { en: "Credentials without a role", ja: "ロールを介さない認証情報" },
     blurb: {
-      en: "Short-lived keys for an IAM user, a federated user, a member root, or a partner.",
-      ja: "IAM ユーザー、フェデレーションユーザー、メンバーアカウントのルート、パートナー向けの短期キーです。",
+      en: "Short-lived keys for an IAM user, a federated user, a member root or a partner, or a narrower copy of the session you hold.",
+      ja: "IAM ユーザー、フェデレーションユーザー、メンバーアカウントのルート、パートナー向けの短期キーと、手元のセッションの権限を絞ったコピーです。",
     },
     color: "var(--caller)",
   },
   {
     id: "out",
-    label: { en: "Tokens going out of AWS", ja: "AWS の外へ出すトークン" },
+    label: { en: "Proof of identity for others", ja: "相手に見せる身元証明" },
     blurb: {
-      en: "AWS acts as the identity provider and signs a JWT for someone else's API.",
-      ja: "AWS が IdP 側に回り、外部サービス向けの JWT に署名します。",
+      en: "AWS acts as the issuer: a JWT for someone else's API, or an X.509 certificate for mTLS.",
+      ja: "AWS が発行者側に回り、外部サービス向けの JWT や mTLS 用の X.509 証明書を出します。",
     },
     color: "var(--idp)",
+  },
+  {
+    id: "service",
+    label: { en: "Called by AWS services", ja: "AWS サービスが呼ぶもの" },
+    blurb: {
+      en: "You never call this one. A service such as EKS uses it to attach an identity to your workload's session.",
+      ja: "自分で呼ぶことはありません。EKS などのサービスが、ワークロードのセッションに ID を付けるために使います。",
+    },
+    color: "var(--muted)",
   },
   {
     id: "intro",
     label: { en: "Introspection", ja: "照会系" },
     blurb: {
-      en: "No credentials come out. These answer questions about ones you already have.",
-      ja: "認証情報は出てきません。手元のキーやエラーについて答えるだけです。",
+      en: "No credentials come out. These answer questions about ones that already exist.",
+      ja: "認証情報は出てきません。すでにあるキーや証明書、エラーについて答えるだけです。",
     },
     color: "var(--sts)",
   },
@@ -418,8 +431,8 @@ export const OPS: Op[] = [
     tags: NO,
     returns: ["Credentials", "SessionTokenSize", "SessionTokenUtilization"],
     restrictions: {
-      en: "Same permissions as the IAM user, but no IAM API calls unless MFA was included, no STS calls except `AssumeRole` and `GetCallerIdentity`, and no console sign-in through the federation endpoint.",
-      ja: "IAM ユーザーと同じ権限です。ただし MFA 付きで取得しない限り IAM API は呼べず、STS は `AssumeRole` と `GetCallerIdentity` だけです。フェデレーションエンドポイント経由のコンソールサインインもできません。",
+      en: "Same permissions as the IAM user, but no IAM API calls unless MFA was included, no STS calls except `AssumeRole`, `GetCallerIdentity`, `GetDelegatedAccessToken`, `GetScopedCredentials` and `GetWebIdentityToken`, and no console sign-in through the federation endpoint.",
+      ja: "IAM ユーザーと同じ権限です。ただし MFA 付きで取得しない限り IAM API は呼べず、STS は `AssumeRole`、`GetCallerIdentity`、`GetDelegatedAccessToken`、`GetScopedCredentials`、`GetWebIdentityToken` だけです。フェデレーションエンドポイント経由のコンソールサインインもできません。",
     },
     cli: `aws sts get-session-token \\
   --serial-number arn:aws:iam::123456789012:mfa/alice \\
@@ -475,8 +488,8 @@ export const OPS: Op[] = [
       "SessionTokenUtilization",
     ],
     restrictions: {
-      en: "No IAM calls through the CLI or API (console sessions are exempt), no STS calls except `GetCallerIdentity`. Console sign-in through the federation endpoint is allowed.",
-      ja: "CLI や API からの IAM 呼び出しはできません (コンソールセッションは例外)。STS は `GetCallerIdentity` のみです。フェデレーションエンドポイント経由のコンソールサインインはできます。",
+      en: "No IAM calls through the CLI or API (console sessions are exempt), no STS calls except `GetCallerIdentity`, `GetDelegatedAccessToken` and `GetScopedCredentials`. Console sign-in through the federation endpoint is allowed.",
+      ja: "CLI や API からの IAM 呼び出しはできません (コンソールセッションは例外)。STS は `GetCallerIdentity`、`GetDelegatedAccessToken`、`GetScopedCredentials` のみです。フェデレーションエンドポイント経由のコンソールサインインはできます。",
     },
     cli: `aws sts get-federation-token \\
   --name Bob \\
@@ -562,14 +575,77 @@ export const OPS: Op[] = [
     },
   },
   {
+    id: "GetScopedCredentials",
+    family: "direct",
+    auth: "sigv4",
+    regionalOnly: true,
+    since: 2026,
+    purpose: {
+      en: "Cut a weaker copy of the session you already hold: same identity, fewer permissions, a shorter life, or both. Made for handing credentials to a sub-agent or a tool.",
+      ja: "手元のセッションの弱いコピーを作ります。ID はそのままで、権限か有効期間、またはその両方を絞れます。サブエージェントやツールに認証情報を渡すときのための API です。",
+    },
+    caller: {
+      en: "Any temporary credentials with `sts:GetScopedCredentials`. Long-term IAM user keys and root are refused; an IAM user calls `GetSessionToken` first.",
+      ja: "`sts:GetScopedCredentials` を許可された一時認証情報です。IAM ユーザーの長期キーとルートでは呼べません。IAM ユーザーは先に `GetSessionToken` を呼びます。",
+    },
+    duration: {
+      en: "From 1 s up to whatever is left of the calling session, which is also the default. Asking for more fails with `InsufficientSessionLifetime`.",
+      ja: "1 秒から、呼び出し元セッションの残り時間までで、既定も残り時間です。それより長く指定すると `InsufficientSessionLifetime` で失敗します。",
+    },
+    mfa: NO,
+    sessionPolicy: {
+      en: "No session policies. It takes one inline scope-down `Policy` (up to 2,048 chars), and each call adds a layer, up to 3 per session.",
+      ja: "セッションポリシーは渡せません。代わりにインラインのスコープダウンポリシー (`Policy`、2,048 文字まで) を 1 つ渡します。呼ぶたびに 1 層増え、1 セッション 3 層までです。",
+    },
+    tags: {
+      en: "None to pass. The calling session's tags carry over.",
+      ja: "渡せません。呼び出し元セッションのタグを引き継ぎます。",
+    },
+    returns: [
+      "Credentials",
+      "SessionInfo",
+      "ScopedPoliciesCount",
+      "SourceIdentity",
+      "SessionTokenSize",
+      "SessionTokenUtilization",
+    ],
+    restrictions: {
+      en: "Cannot call `GetFederationToken` or `GetSessionToken`, and some AWS services do not accept these credentials.",
+      ja: "`GetFederationToken` と `GetSessionToken` は呼べません。この認証情報を受け付けない AWS サービスもあります。",
+    },
+    cli: `aws sts get-scoped-credentials \\
+  --region us-east-1 \\
+  --policy file://read-one-bucket.json \\
+  --duration-seconds 900`,
+    response: `{
+  "Credentials": {
+    "AccessKeyId": "ASIAIOSFODNN7EXAMPLE",
+    "SecretAccessKey": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYzEXAMPLEKEY",
+    "SessionToken": "AQoDYXdzEPT//////////wEXAMPLEtc764bNrC9SAPBSM22wDOk4x4HIZ8j4FZTwdQW...",
+    "Expiration": "2026-12-24T13:34:41+00:00"
+  },
+  "ScopedPoliciesCount": 1,
+  "SessionInfo": {
+    "ScopedSessionId": "AROAEXAMPLEID:example-session",
+    "Arn": "arn:aws:sts::123456789012:assumed-role/example-role/example-session"
+  }
+}`,
+    ref: `${REF}GetScopedCredentials.html`,
+    matrix: {
+      caller: { en: "Any temporary session", ja: "一時認証情報のセッション" },
+      temp: { en: "Yes, and only with them", ja: "可 (一時認証情報でのみ)" },
+      duration: { en: "1 s / remaining / remaining", ja: "1 秒 / 残り時間 / 残り時間" },
+    },
+  },
+  {
     id: "GetWebIdentityToken",
     family: "out",
     auth: "sigv4",
     regionalOnly: true,
     since: 2025,
     purpose: {
-      en: "Outbound identity federation: get a JWT signed by AWS that proves who your workload is to an external service supporting OIDC, or (since November 2026) to STS in another AWS partition via `AssumeRoleWithWebIdentity`. It returns no AWS credentials.",
-      ja: "アウトバウンド ID フェデレーション: ワークロードの身元を外部の OIDC 対応サービスに、または (2026 年 11 月から) `AssumeRoleWithWebIdentity` で別パーティションの STS に証明する、AWS 署名の JWT を得ます。AWS の認証情報は返しません。",
+      en: "Outbound identity federation: get a JWT signed by AWS that proves who your workload is to an external service supporting OIDC, or (since November 2026) to STS in another AWS partition via `AssumeRoleWithWebIdentity`. It returns no AWS credentials. `SubjectMode=OriginIdentity` names the person behind the session instead of the role, and `TokenType=JWT_SVID` returns a SPIFFE JWT-SVID when the session has a workload identity.",
+      ja: "アウトバウンド ID フェデレーション: ワークロードの身元を外部の OIDC 対応サービスに、または (2026 年 11 月から) `AssumeRoleWithWebIdentity` で別パーティションの STS に証明する、AWS 署名の JWT を得ます。AWS の認証情報は返しません。`SubjectMode=OriginIdentity` ならロールではなくセッションの背後にいる本人を `sub` に入れ、`TokenType=JWT_SVID` ならワークロード ID 付きセッションの SPIFFE JWT-SVID を返します。",
     },
     caller: {
       en: "An IAM role or user, typically a workload on EC2 or Lambda. The account must first run IAM `EnableOutboundWebIdentityFederation`, which creates its issuer URL.",
@@ -606,6 +682,104 @@ export const OPS: Op[] = [
         ja: "可 (セッションより長くできない)",
       },
       duration: { en: "1 min / 5 min / 1 h (JWT)", ja: "1 分 / 5 分 / 1 時間 (JWT)" },
+    },
+  },
+  {
+    id: "GetCertificate",
+    family: "out",
+    auth: "sigv4",
+    regionalOnly: true,
+    since: 2026,
+    purpose: {
+      en: "Get an X.509 certificate (SPIFFE X509-SVID) for the workload identity of the calling session, for example to open mTLS to another service.",
+      ja: "呼び出し元セッションのワークロード ID について、X.509 証明書 (SPIFFE X509-SVID) を発行してもらいます。別のサービスと mTLS を張るときなどに使います。",
+    },
+    caller: {
+      en: "A role session that carries a workload identity from a provider with SPIFFE naming. It also needs `acm-pca:IssueCertificate` and `acm-pca:GetCertificate` on the signing CA.",
+      ja: "SPIFFE 命名のプロバイダーが出したワークロード ID を持つロールセッションです。署名に使う CA への `acm-pca:IssueCertificate` と `acm-pca:GetCertificate` も要ります。",
+    },
+    duration: {
+      en: "1 h minimum, 12 h default and maximum. The certificate can outlive the session that asked for it.",
+      ja: "最短 1 時間、既定と上限は 12 時間です。証明書は、要求したセッションより長く有効なことがあります。",
+    },
+    mfa: NO,
+    sessionPolicy: NO,
+    tags: NO,
+    returns: ["Certificate", "CertificateChain", "NotBefore", "NotAfter", "Subject"],
+    cli: `aws sts get-certificate \\
+  --region us-east-1 \\
+  --certificate-signing-request file://csr.pem \\
+  --max-duration-seconds 3600`,
+    response: `{
+  "Certificate": "-----BEGIN CERTIFICATE-----\\nMIICxzCCAk2gAwIBAgIQEXAMPLE...\\n-----END CERTIFICATE-----",
+  "CertificateChain": "-----BEGIN CERTIFICATE-----\\nMIICIjCCAaigAwIBAgIQEXAMPLE...\\n-----END CERTIFICATE-----",
+  "NotBefore": "2026-11-12T16:55:00+00:00",
+  "NotAfter": "2026-11-12T18:00:00+00:00",
+  "Subject": "spiffe://example.org/payments/checkout"
+}`,
+    responseNote: {
+      en: "Do not use the chain as a trust anchor. Get trust anchors from `GetTrustBundles`.",
+      ja: "チェーンをトラストアンカーに使わないでください。トラストアンカーは `GetTrustBundles` で取ります。",
+    },
+    ref: `${REF}GetCertificate.html`,
+    matrix: {
+      caller: {
+        en: "Role session with a workload identity",
+        ja: "ワークロード ID 付きロールセッション",
+      },
+      temp: { en: "Yes, and only with them", ja: "可 (一時認証情報でのみ)" },
+      duration: { en: "1 h / 12 h / 12 h", ja: "1 時間 / 12 時間 / 12 時間" },
+    },
+  },
+  {
+    id: "IssueWorkloadIdentityContext",
+    family: "service",
+    auth: "sigv4",
+    regionalOnly: true,
+    since: 2026,
+    purpose: {
+      en: "An AWS service attests what it is running and gets a signed context. It passes that to `AssumeRole` in `ProvidedContexts`, and the resulting role session carries the workload identity.",
+      ja: "AWS サービスが「何を動かしているか」を証明し、署名付きのコンテキストを受け取ります。それを `AssumeRole` の `ProvidedContexts` に渡すと、できたロールセッションにワークロード ID が付きます。",
+    },
+    caller: {
+      en: "AWS services that run workloads, with their own service credentials. You control it through the template's attestation policy.",
+      ja: "ワークロードを動かす AWS サービスが、自分のサービス認証情報で呼びます。利用者側はテンプレートの証明 (attestation) ポリシーで制御します。",
+    },
+    duration: {
+      en: "The context is good for 60 s by default, 300 s at most. `SessionDurationSeconds` can also cap the role session (15 min to 12 h).",
+      ja: "コンテキストの有効期間は既定 60 秒、上限 300 秒です。`SessionDurationSeconds` でロールセッションの長さも制限できます (15 分〜12 時間)。",
+    },
+    mfa: NO,
+    sessionPolicy: NO,
+    tags: NO,
+    returns: [
+      "ProvidedContext",
+      "Subject",
+      "Audience",
+      "Expiration",
+      "SessionExpiration",
+    ],
+    cli: `aws sts issue-workload-identity-context \\
+  --workload-identity-template-arn arn:aws:iam::444455556666:workload-identity-template/checkout \\
+  --attestation-document '{"ClusterName":"prod-cluster","Namespace":"payments","ServiceAccount":"checkout"}' \\
+  --target-role-arn arn:aws:iam::444455556666:role/checkout-role \\
+  --duration-seconds 60 \\
+  --session-duration-seconds 3600`,
+    response: `{
+  "ProvidedContext": {
+    "ProviderArn": "arn:aws:iam::444455556666:workload-identity-provider/provider-id",
+    "ContextAssertion": "AQoDYXdzEXAMPLE..."
+  },
+  "Subject": "spiffe://example.org/payments/checkout",
+  "Audience": "eks.amazonaws.com",
+  "Expiration": "2026-11-27T18:01:00+00:00",
+  "SessionExpiration": "2026-11-27T19:00:00+00:00"
+}`,
+    ref: `${REF}IssueWorkloadIdentityContext.html`,
+    matrix: {
+      caller: { en: "AWS services only", ja: "AWS サービスのみ" },
+      temp: { en: "Service credentials", ja: "サービスの認証情報" },
+      duration: { en: "1 min / 1 min / 5 min", ja: "1 分 / 1 分 / 5 分" },
     },
   },
   {
@@ -722,6 +896,47 @@ export const OPS: Op[] = [
       duration: NA,
     },
   },
+  {
+    id: "GetTrustBundles",
+    family: "intro",
+    auth: "sigv4",
+    regionalOnly: true,
+    since: 2026,
+    purpose: {
+      en: "Fetch the public keys of a workload identity provider, so you can verify the X509-SVIDs and JWT-SVIDs its workloads present.",
+      ja: "ワークロード ID プロバイダーの公開鍵を取ります。そのワークロードが出してくる X509-SVID と JWT-SVID の検証に使います。",
+    },
+    caller: {
+      en: "Any principal with `sts:GetTrustBundles`, long-term or temporary. The provider must belong to your account or your organization.",
+      ja: "`sts:GetTrustBundles` を許可されたプリンシパルです。長期・一時のどちらの認証情報でも呼べます。プロバイダーは自分のアカウントか組織のものに限ります。",
+    },
+    duration: NA,
+    mfa: NO,
+    sessionPolicy: NO,
+    tags: NO,
+    returns: ["TrustBundles"],
+    cli: `aws sts get-trust-bundles \\
+  --region us-east-1 \\
+  --provider-arn arn:aws:iam::444455556666:workload-identity-provider/provider-id`,
+    response: `{
+  "TrustBundles": [
+    {
+      "TrustDomain": "example.org",
+      "Bundle": "{\\"spiffe_refresh_hint\\":300,\\"keys\\":[]}"
+    }
+  ]
+}`,
+    responseNote: {
+      en: "`keys` is shortened here. Fetch the bundle again every `spiffe_refresh_hint` seconds.",
+      ja: "`keys` は省略しています。`spiffe_refresh_hint` の秒数ごとに取り直します。",
+    },
+    ref: `${REF}GetTrustBundles.html`,
+    matrix: {
+      caller: { en: "Principal with permission", ja: "権限を持つプリンシパル" },
+      temp: { en: "Yes", ja: "可" },
+      duration: NA,
+    },
+  },
 ];
 
 export const opById = (id: OpId): Op => {
@@ -739,6 +954,7 @@ export type Holding =
   | "mgmt-root"
   | "partner"
   | "jwt-out"
+  | "workload-id"
   | "whoami"
   | "key-lookup"
   | "encoded-msg";
@@ -756,10 +972,10 @@ export const HOLDINGS: { id: Holding; label: L; ops: OpId[]; why: L }[] = [
   {
     id: "role-session",
     label: { en: "A role session", ja: "ロールセッション" },
-    ops: ["AssumeRole", "GetWebIdentityToken"],
+    ops: ["AssumeRole", "GetScopedCredentials", "GetWebIdentityToken"],
     why: {
-      en: "From a role session you can assume another role (role chaining, 1 h cap) or, if outbound federation is enabled, ask for a JWT. `GetSessionToken` and `GetFederationToken` are off-limits.",
-      ja: "ロールセッションからは別ロールへの AssumeRole (ロールチェーン、1 時間上限) か、アウトバウンドフェデレーションを有効にしていれば JWT を取得できます。`GetSessionToken` と `GetFederationToken` は呼べません。",
+      en: "From a role session you can assume another role (role chaining, 1 h cap), cut a narrower copy of the same session with `GetScopedCredentials`, or, if outbound federation is enabled, ask for a JWT. `GetSessionToken` and `GetFederationToken` are off-limits.",
+      ja: "ロールセッションからは別ロールへの AssumeRole (ロールチェーン、1 時間上限) と、`GetScopedCredentials` による権限を絞ったコピーの取得ができます。アウトバウンドフェデレーションを有効にしていれば JWT も取れます。`GetSessionToken` と `GetFederationToken` は呼べません。",
     },
   },
   {
@@ -809,8 +1025,20 @@ export const HOLDINGS: { id: Holding; label: L; ops: OpId[]; why: L }[] = [
     label: { en: "Need a JWT for a non-AWS API", ja: "AWS 外の API 用に JWT が欲しい" },
     ops: ["GetWebIdentityToken"],
     why: {
-      en: "AWS signs a JWT whose `sub` is your principal ARN. The external service verifies it with the account's issuer URL.",
-      ja: "AWS が、`sub` にプリンシパル ARN を入れた JWT に署名します。外部サービスはアカウントの発行者 (issuer) の URL で検証します。",
+      en: "AWS signs a JWT whose `sub` is, by default, your principal ARN. The external service verifies it with the account's issuer URL.",
+      ja: "AWS が JWT に署名します。`sub` は既定ではプリンシパル ARN です。外部サービスはアカウントの発行者 (issuer) の URL で検証します。",
+    },
+  },
+  {
+    id: "workload-id",
+    label: {
+      en: "A session with a workload identity",
+      ja: "ワークロード ID 付きのセッション",
+    },
+    ops: ["GetCertificate", "GetWebIdentityToken", "GetTrustBundles"],
+    why: {
+      en: "Preview since December 2026. EKS Pod Identity and Bedrock AgentCore can give a session a SPIFFE ID. Trade it for a certificate (mTLS) or a JWT-SVID; the other side checks both with the trust bundle.",
+      ja: "2026 年 12 月からのプレビューです。EKS Pod Identity と Bedrock AgentCore はセッションに SPIFFE ID を付けられます。それを証明書 (mTLS 用) か JWT-SVID に換え、相手はトラストバンドルで検証します。",
     },
   },
   {

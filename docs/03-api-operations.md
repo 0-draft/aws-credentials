@@ -18,7 +18,9 @@ This chapter goes through every operation in the AWS Security Token Service (STS
 - [GetSessionToken](#getsessiontoken)
 - [GetFederationToken](#getfederationtoken)
 - [GetDelegatedAccessToken](#getdelegatedaccesstoken)
+- [GetScopedCredentials](#getscopedcredentials)
 - [GetWebIdentityToken](#getwebidentitytoken)
+- [Workload identity operations](#workload-identity-operations)
 - [GetCallerIdentity](#getcalleridentity)
 - [GetAccessKeyInfo](#getaccesskeyinfo)
 - [DecodeAuthorizationMessage](#decodeauthorizationmessage)
@@ -37,7 +39,7 @@ This chapter goes through every operation in the AWS Security Token Service (STS
 | SDK model protocol | `"protocol": "query"`, `"protocols": ["query"]` | [botocore STS model](https://github.com/boto/botocore/blob/develop/botocore/data/sts/2011-06-15/service-2.json) |
 | Signing | SigV4 with signing name / endpoint prefix `sts` (credential scope `.../us-east-1/sts/aws4_request`); the SDK model also lists SigV4a (`aws.auth#sigv4`, `aws.auth#sigv4a`) | [GetCallerIdentity sample](https://docs.aws.amazon.com/STS/latest/APIReference/API_GetCallerIdentity.html), [botocore STS model](https://github.com/boto/botocore/blob/develop/botocore/data/sts/2011-06-15/service-2.json) |
 | Unsigned operations | `AssumeRoleWithSAML` and `AssumeRoleWithWebIdentity` (`smithy.api#noAuth`, `authtype: none`) | [botocore STS model](https://github.com/boto/botocore/blob/develop/botocore/data/sts/2011-06-15/service-2.json) |
-| Global endpoint | `https://sts.amazonaws.com/`; `AssumeRoot` and `GetWebIdentityToken` are **not** available on it | [AssumeRoot](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRoot.html), [GetWebIdentityToken](https://docs.aws.amazon.com/STS/latest/APIReference/API_GetWebIdentityToken.html) |
+| Global endpoint | `https://sts.amazonaws.com/`; `AssumeRoot`, `GetWebIdentityToken` and the four operations added in late 2026 (`GetScopedCredentials`, `GetCertificate`, `GetTrustBundles`, `IssueWorkloadIdentityContext`) are **not** available on it | [AssumeRoot](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRoot.html), [GetWebIdentityToken](https://docs.aws.amazon.com/STS/latest/APIReference/API_GetWebIdentityToken.html) |
 
 **JSON / CBOR protocol: not adopted.** Some AWS services have moved from the Query protocol to AWS JSON 1.0 or Smithy RPC v2 CBOR. CloudWatch is a recent example ([CloudWatch protocols FAQ](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/cloudwatch-protocols-faq.html)). STS has not made this move. The current botocore STS model declares only `query` in both `protocol` and `protocols`, and every STS API Reference example still uses `Action=` and `Version=2011-06-15` with XML responses. No AWS announcement of an STS protocol migration turned up as of 2026-10-10.
 
@@ -45,7 +47,7 @@ A session-token size change landed on 2026-09-15. STS now enforces one 4,096-byt
 
 ## The complete list of operations
 
-The [Actions page of the STS API Reference](https://docs.aws.amazon.com/STS/latest/APIReference/API_Operations.html) lists exactly 11 operations. The botocore model lists the same 11 ([botocore STS model](https://github.com/boto/botocore/blob/develop/botocore/data/sts/2011-06-15/service-2.json)).
+The [Actions page of the STS API Reference](https://docs.aws.amazon.com/STS/latest/APIReference/API_Operations.html) lists exactly 15 operations as of 2026-12-24.
 
 | # | Operation | Category | Launched / notable dates |
 | --- | --- | --- | --- |
@@ -60,6 +62,10 @@ The [Actions page of the STS API Reference](https://docs.aws.amazon.com/STS/late
 | 9 | `GetFederationToken` | Federated user session (custom broker) | Original API |
 | 10 | `GetSessionToken` | MFA-backed session for IAM user / root | Original API |
 | 11 | `GetWebIdentityToken` | Outbound identity federation (returns a JWT, not AWS credentials) | 2025-11-19 ([What's New](https://aws.amazon.com/about-aws/whats-new/2025/11/aws-iam-identity-federation-external-services-jwts/)) |
+| 12 | `GetScopedCredentials` | Narrower copy of the calling session (credentials) | 2026-11-19 ([What's New](https://aws.amazon.com/about-aws/whats-new/2026/11/sts-getscopedcredentials/)) |
+| 13 | `GetCertificate` | X509-SVID for the session's workload identity | Agent and workload identity, preview 2026-12-01 ([What's New](https://aws.amazon.com/about-aws/whats-new/2026/12/aws-iam-agent-workload-identity/)) |
+| 14 | `GetTrustBundles` | Public keys of a workload identity provider | Same preview |
+| 15 | `IssueWorkloadIdentityContext` | Context an AWS service passes to `AssumeRole` | Same preview |
 
 There is no `SetContext`, `SetSourceIdentity`, `TagSession`, or `GetServiceBearerToken` **API operation**. Those exist only as IAM actions; see the next section.
 
@@ -79,7 +85,11 @@ The [Service Authorization Reference for STS](https://docs.aws.amazon.com/servic
 | `GetDelegatedAccessToken` | `sts:GetDelegatedAccessToken` | Write |
 | `GetFederationToken` | `sts:GetFederationToken` (resource type `federated-user`), plus `sts:TagSession` | Write |
 | `GetSessionToken` | `sts:GetSessionToken` (no permission actually required) | Read |
-| `GetWebIdentityToken` | `sts:GetWebIdentityToken`, plus `sts:TagGetWebIdentityToken` when `Tags` are passed | Write |
+| `GetWebIdentityToken` | `sts:GetWebIdentityToken`, plus `sts:TagGetWebIdentityToken` when `Tags` are passed and `sts:SetWebIdentityTokenScope` when `Scope` is passed | Write |
+| `GetScopedCredentials` | `sts:GetScopedCredentials` (condition key `sts:DurationSeconds`) | Write |
+| `GetCertificate` | `sts:GetCertificate`, plus `acm-pca:IssueCertificate` and `acm-pca:GetCertificate` on the signing CA | Write |
+| `GetTrustBundles` | `sts:GetTrustBundles` (no resource-level permissions) | Read |
+| `IssueWorkloadIdentityContext` | `sts:IssueWorkloadIdentityContext` (called by AWS services) | Write |
 
 ### Permission-only actions
 
@@ -90,6 +100,7 @@ The Service Authorization Reference lists these as "defined by AWS Security Toke
 | `sts:GetServiceBearerToken` | Obtain an STS bearer token (for example, required by CodeArtifact `GetAuthorizationToken`) | none | `sts:AWSServiceName`, `sts:DurationSeconds` |
 | `sts:SetContext` | Set context keys (trusted context assertions, for example IAM Identity Center trusted identity propagation) on an STS session | `role`, `self-session` | `aws:ResourceTag/${TagKey}`, `iam:ResourceTag/${TagKey}`, `sts:RequestContext/${ContextKey}`, `sts:RequestContextProviders` |
 | `sts:SetSourceIdentity` | Set a source identity on an STS session | `role` | `aws:ResourceTag/${TagKey}`, `iam:ResourceTag/${TagKey}`, `sts:SourceIdentity` |
+| `sts:SetWebIdentityTokenScope` | Set the `scope` claim on the JWT from `GetWebIdentityToken` | none | `sts:IdentityTokenScope`, `sts:IdentityTokenAudience`, `sts:DurationSeconds`, `sts:SigningAlgorithm`, `sts:SubjectMode`, `aws:RequestTag/${TagKey}`, `aws:TagKeys` |
 | `sts:TagGetWebIdentityToken` | Add tags (custom claims) to the JWT from `GetWebIdentityToken` | none | `aws:RequestTag/${TagKey}`, `aws:TagKeys` |
 | `sts:TagSession` | Add session tags to an STS session | `role` | `aws:RequestTag/${TagKey}`, `aws:ResourceTag/${TagKey}`, `aws:TagKeys`, `iam:ResourceTag/${TagKey}`, `saml:aud`, `sts:TransitiveTagKeys` |
 
@@ -109,7 +120,7 @@ Source: [Service Authorization Reference, STS](https://docs.aws.amazon.com/servi
 
 ### STS-specific condition keys
 
-`sts:AWSServiceName`, `sts:DurationSeconds` (bearer token and `GetWebIdentityToken`), `sts:ExternalId`, `sts:IdentityTokenAudience`, `sts:RequestContext/${ContextKey}`, `sts:RequestContextProviders`, `sts:RoleAuthorizedByIdp`, `sts:RoleSessionName`, `sts:SigningAlgorithm`, `sts:SourceIdentity`, `sts:TaskPolicyArn`, `sts:TransitiveTagKeys`. The same page also defines provider-specific keys for federation, such as `saml:*`, `accounts.google.com:*`, `cognito-identity.amazonaws.com:*`, `token.actions.githubusercontent.com:*`, `gitlab.com:*`, Buildkite, CircleCI, and OCI ([list_sts](https://docs.aws.amazon.com/service-authorization/latest/reference/list_sts.html)).
+`sts:AWSServiceName`, `sts:DurationSeconds` (bearer token, `GetWebIdentityToken` and `GetScopedCredentials`), `sts:ExternalId`, `sts:IdentityTokenAudience`, `sts:IdentityTokenScope`, `sts:RequestContext/${ContextKey}`, `sts:RequestContextProviders`, `sts:RoleAuthorizedByIdp`, `sts:RoleSessionName`, `sts:SigningAlgorithm`, `sts:SourceIdentity`, `sts:SubjectMode`, `sts:TaskPolicyArn`, `sts:TokenType`, `sts:TransitiveTagKeys`. The same page also defines provider-specific keys for federation, such as `saml:*`, `accounts.google.com:*`, `cognito-identity.amazonaws.com:*`, `token.actions.githubusercontent.com:*`, `gitlab.com:*`, Buildkite, CircleCI, and OCI ([list_sts](https://docs.aws.amazon.com/service-authorization/latest/reference/list_sts.html)).
 
 ## Comparison matrix
 
@@ -124,7 +135,11 @@ Durations are min / default / max. "Temp creds OK" means the operation can be ca
 | `GetSessionToken` | IAM user (or root, not recommended) | SigV4, long-term keys | No | IAM user 900 s / 43200 s / 129600 s; root 900 s / 3600 s / 3600 s | Yes | No | No | Credentials, size fields | Same as calling IAM user (unverified) |
 | `GetFederationToken` | IAM user (or root, not recommended), typically a broker | SigV4, long-term keys | No | IAM user 900 s / 43200 s / 129600 s; root 900 s / 3600 s / 3600 s | No | Yes (effectively required) | Yes (up to 50) | Credentials, FederatedUser, size fields | `arn:aws:sts::ACCT:federated-user/NAME` |
 | `GetDelegatedAccessToken` | Onboarded AWS Partner account | SigV4 | Unverified | Fixed by delegation request `SessionDuration` (300 s to 43200 s), counted from token release | No | Fixed by partner policy template | No | Credentials, AssumedPrincipal | `AssumedPrincipal` ARN (format unverified) |
-| `GetWebIdentityToken` | IAM role or IAM user (workload) | SigV4, regional endpoint only | Yes (token can't outlive session) | 60 s / 300 s / 3600 s (JWT lifetime) | No | No | Custom claims via `Tags` (up to 50) | `WebIdentityToken` (JWT), `Expiration` | Not applicable (JWT `sub` is principal ARN) |
+| `GetWebIdentityToken` | IAM role or IAM user (workload) | SigV4, regional endpoint only | Yes (token can't outlive session) | 60 s / 300 s / 3600 s (JWT lifetime) | No | No | Custom claims via `Tags` (up to 50) | `WebIdentityToken` (JWT), `Expiration` | Not applicable (JWT `sub` is the principal ARN by default) |
+| `GetScopedCredentials` | Any temporary session | SigV4, regional endpoint only | Yes, and only with them | 1 s / remaining session / remaining session | No | No; one inline scope-down policy per call, up to 3 layers | Carried over | Credentials, SessionInfo, ScopedPoliciesCount, SourceIdentity, size fields | Unchanged from the calling session |
+| `GetCertificate` | Role session with a workload identity | SigV4, regional endpoint only | Yes, and only with them | 3600 s / 43200 s / 43200 s (certificate) | No | No | No | Certificate, CertificateChain, NotBefore, NotAfter, Subject | Not applicable (SAN is the SPIFFE ID) |
+| `GetTrustBundles` | Any principal with permission, same account or organization | SigV4, regional endpoint only | Yes | Not applicable | No | No | No | TrustBundles | Not applicable |
+| `IssueWorkloadIdentityContext` | AWS services | SigV4, regional endpoint only | Service credentials | 60 s / 60 s / 300 s (context) | No | No | No | ProvidedContext, Subject, Audience, Expiration, SessionExpiration | Not applicable |
 | `GetCallerIdentity` | Any authenticated principal | SigV4 | Yes | Not applicable | No | No | No | Account, Arn, UserId | Not applicable |
 | `GetAccessKeyInfo` | Any principal with permission | SigV4 | Role sessions yes; not with `GetSessionToken` or `GetFederationToken` credentials | Not applicable | No | No | No | Account | Not applicable |
 | `DecodeAuthorizationMessage` | Any principal with permission | SigV4 | Role sessions yes; not with `GetSessionToken` or `GetFederationToken` credentials | Not applicable | No | No | No | DecodedMessage (JSON string) | Not applicable |
@@ -136,8 +151,9 @@ Sources: per-operation API Reference pages (linked in each section), [Compare AW
 | Credentials from | Restrictions on the resulting session (per AWS docs) |
 | --- | --- |
 | `AssumeRole`, `AssumeRoleWithSAML`, `AssumeRoleWithWebIdentity` | Can call any AWS service except STS `GetFederationToken` and `GetSessionToken`. |
-| `GetSessionToken` | Cannot call IAM APIs unless MFA information was included in the `GetSessionToken` request. Cannot call STS APIs except `AssumeRole` and `GetCallerIdentity`. Console SSO through the federation endpoint is not allowed. |
-| `GetFederationToken` | Cannot call IAM APIs via CLI/API (console sessions are exempt). Cannot call STS APIs except `GetCallerIdentity`. Console SSO is allowed. Without a session policy the session has no permissions. |
+| `GetSessionToken` | Cannot call IAM APIs unless MFA information was included in the `GetSessionToken` request. Cannot call STS APIs except `AssumeRole`, `GetCallerIdentity`, `GetDelegatedAccessToken`, `GetScopedCredentials`, and `GetWebIdentityToken`. Console SSO through the federation endpoint is not allowed. |
+| `GetFederationToken` | Cannot call IAM APIs via CLI/API (console sessions are exempt). Cannot call STS APIs except `GetCallerIdentity`, `GetDelegatedAccessToken`, and `GetScopedCredentials`. Console SSO is allowed. Without a session policy the session has no permissions. |
+| `GetScopedCredentials` | Never more than the calling session. Cannot call `GetFederationToken` or `GetSessionToken`. Some AWS services do not accept these credentials. |
 | `AssumeRoot` | Scoped to the selected `root-task` managed policy (for example only deleting an S3 bucket policy). |
 | `GetDelegatedAccessToken` | Scoped to the partner's pre-registered policy template as approved by the customer. |
 
@@ -150,7 +166,7 @@ Sources: [Compare AWS STS credentials](https://docs.aws.amazon.com/IAM/latest/Us
 | Parameter | Used by | Constraint |
 | --- | --- | --- |
 | `RoleArn` | AssumeRole, AssumeRoleWithSAML, AssumeRoleWithWebIdentity | 20 to 2048 chars, required |
-| `RoleSessionName` | AssumeRole, AssumeRoleWithWebIdentity (SAML takes it from the assertion attribute) | 2 to 64 chars, pattern `[\w+=,.@-]*`, required |
+| `RoleSessionName` | AssumeRole, AssumeRoleWithWebIdentity (SAML takes it from the assertion attribute) | 2 to 64 chars, pattern `[\w+=,.@-]*`; required, except that an OIDC token can supply it in the `role_session_name` claim |
 | `DurationSeconds` | All credential-vending operations, plus `GetWebIdentityToken` | Ranges differ per operation; see the matrix |
 | `Policy` | AssumeRole, AssumeRoleWithSAML, AssumeRoleWithWebIdentity, GetFederationToken | Inline JSON session policy; inline + managed plaintext combined cannot exceed 2,048 characters; allowed characters are `\u0009`, `\u000A`, `\u000D` and ` ` through `ÿ` |
 | `PolicyArns.member.N` | Same four | Up to 10 managed policy ARNs, which must be in the same account as the role (or IAM user for GetFederationToken) |
@@ -371,13 +387,21 @@ Reference: [API_AssumeRoleWithWebIdentity](https://docs.aws.amazon.com/STS/lates
 | Parameter | Required | Constraint |
 | --- | --- | --- |
 | `RoleArn` | Yes | 20 to 2048 chars |
-| `RoleSessionName` | Yes | 2 to 64 chars |
+| `RoleSessionName` | Unless the token carries the `role_session_name` claim | 2 to 64 chars; if both are present they must match exactly |
 | `WebIdentityToken` | Yes | 4 to 20000 chars; signed with RS256/RS384/RS512 or ES256/ES384/ES512; integer timestamps |
 | `ProviderId` | No | Only for OAuth 2.0 access tokens: `www.amazon.com` or `graph.facebook.com`; omit for OIDC |
 | `DurationSeconds` | No | 900 to 43200, default 3600, at most the role maximum |
 | `Policy` | No | 1 to 2048 chars |
 | `PolicyArns.member.N` | No | Up to 10 |
 | `MinimumSessionTokenSize` | No | 0 to 4096 |
+
+Since 2026-12-08 the identity provider can limit the session with three optional claims in the token ([What's New](https://aws.amazon.com/about-aws/whats-new/2026/12/sts-oidc-federation-controls/), [API Reference](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRoleWithWebIdentity.html)):
+
+| Claim | Effect |
+| --- | --- |
+| `https://aws.amazon.com/roles` | List of role ARNs. If it does not include `RoleArn`, the call fails with `InvalidIdentityToken`. If it does, `sts:RoleAuthorizedByIdp` is `true`, which a trust policy or RCP can require. |
+| `https://aws.amazon.com/role_session_name` | Names the session. A different `RoleSessionName` in the request fails with `ValidationError`. |
+| `https://aws.amazon.com/session_duration` | 900 to 43200 seconds. STS uses the lower of this and the requested duration, so it can shorten a session but never lengthen one. |
 
 Session tags and the source identity come from claims in the token. For Cognito identity pools that assume cross-account roles, the trust policy must restrict access with `cognito-identity.amazonaws.com:aud`.
 
@@ -511,7 +535,7 @@ Reference: [API_GetSessionToken](https://docs.aws.amazon.com/STS/latest/APIRefer
 ### Resulting session
 
 - It cannot call IAM APIs unless MFA information was included in the request.
-- It cannot call STS APIs except `AssumeRole` and `GetCallerIdentity`.
+- It cannot call STS APIs except `AssumeRole`, `GetCallerIdentity`, `GetDelegatedAccessToken`, `GetScopedCredentials`, and `GetWebIdentityToken`.
 - It cannot be used for console SSO.
 
 No session policies and no session tags are supported ([Compare AWS STS credentials](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_sts-comparison.html)).
@@ -672,6 +696,49 @@ aws sts get-delegated-access-token --trade-in-token "eyJhbGciOi...EXAMPLE"
 
 The CLI flag name follows the standard parameter-to-flag mapping. The `AssumedPrincipal` value is illustrative; its exact format is **(unverified)**. Whether temporary credentials can call this API is also **(unverified)**.
 
+## GetScopedCredentials
+
+Reference: [API_GetScopedCredentials](https://docs.aws.amazon.com/STS/latest/APIReference/API_GetScopedCredentials.html)
+
+### Purpose and caller
+
+`GetScopedCredentials`, launched 2026-11-19 ([What's New](https://aws.amazon.com/about-aws/whats-new/2026/11/sts-getscopedcredentials/)), returns a weaker copy of the session that calls it. The principal ARN, role session name, session tags and source identity stay the same. Permissions, lifetime or both shrink. It suits handing credentials to a sub-agent or a tool without creating another role.
+
+Only temporary credentials can call it. IAM user keys and root credentials are refused, so an IAM user calls `GetSessionToken` first. It is **not available on the STS global endpoint**.
+
+### Parameters
+
+| Parameter | Required | Constraint |
+| --- | --- | --- |
+| `Policy` | One of the two | Inline scope-down policy, 1 to 2048 chars |
+| `DurationSeconds` | One of the two | 1 to 129600, and never past the end of the calling session; defaults to the calling session's expiry |
+| `ScopedSessionDescription` | No | 2 to 256 chars; logged to CloudTrail |
+| `MinimumSessionTokenSize` | No | 0 to 4096 |
+
+### Resulting session
+
+- Each call with a `Policy` adds a layer that intersects with the existing permissions and earlier layers. A session holds at most 3 layers.
+- A scope-down policy is not a session policy, and the two behave differently in some cases ([Compare AWS STS credentials](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_sts-comparison.html)).
+- Some AWS services do not accept these credentials ([same page](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_sts-comparison.html)).
+- It has its own default quota of 200 requests per second, per account, per Region ([quotas](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html)).
+
+### Returns
+
+`Credentials`, `SessionInfo` (`Arn`, `ScopedSessionId`), `ScopedPoliciesCount`, `SourceIdentity`, plus the size fields.
+
+### Errors
+
+`InsufficientSessionLifetime` (400), `InvalidSubjectCredentials` (400), `MalformedPolicyDocument` (400), `PackedPolicyTooLarge` (400).
+
+### Example
+
+```bash
+aws sts get-scoped-credentials \
+  --region us-east-1 \
+  --policy file://read-one-bucket.json \
+  --duration-seconds 900
+```
+
 ## GetWebIdentityToken
 
 Reference: [API_GetWebIdentityToken](https://docs.aws.amazon.com/STS/latest/APIReference/API_GetWebIdentityToken.html)
@@ -687,9 +754,12 @@ Reference: [API_GetWebIdentityToken](https://docs.aws.amazon.com/STS/latest/APIR
 | `Audience.member.N` | Yes | 1 to 10 audiences, each 1 to 1000 chars; populates `aud` |
 | `SigningAlgorithm` | Yes | `RS256` or `ES384` |
 | `DurationSeconds` | No | 60 to 3600, default 300 |
-| `Tags.member.N` | No | Up to 50; become custom claims; require `sts:TagGetWebIdentityToken` |
+| `Tags.member.N` | No | Up to 50; become custom claims; require `sts:TagGetWebIdentityToken`; not allowed with `JWT_SVID` |
+| `SubjectMode` | No | `AWSIdentity` (default) or `OriginIdentity`, which puts the human or workload from the trusted identity propagation context in `sub` |
+| `Scope` | No | OAuth 2.0 scopes, up to 256 chars; needs `OriginIdentity`, a single audience and `sts:SetWebIdentityTokenScope` |
+| `TokenType` | No | `AWSIdentity` (default) or `JWT_SVID`, a SPIFFE JWT-SVID for the session's workload identity; cannot be combined with `SubjectMode` or `Scope` |
 
-You can restrict calls with the IAM condition keys `sts:IdentityTokenAudience`, `sts:DurationSeconds`, `sts:SigningAlgorithm`, `aws:RequestTag/${TagKey}`, and `aws:TagKeys` ([list_sts](https://docs.aws.amazon.com/service-authorization/latest/reference/list_sts.html), [Getting started](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_outbound_getting_started.html)).
+You can restrict calls with the IAM condition keys `sts:IdentityTokenAudience`, `sts:DurationSeconds`, `sts:SigningAlgorithm`, `sts:SubjectMode`, `sts:TokenType`, `sts:IdentityTokenScope`, `aws:RequestTag/${TagKey}`, and `aws:TagKeys` ([list_sts](https://docs.aws.amazon.com/service-authorization/latest/reference/list_sts.html), [Getting started](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_outbound_getting_started.html)).
 
 ### Returns
 
@@ -701,14 +771,14 @@ The token carries the standard claims:
 
 - `iss`, an account-specific issuer such as `https://<id>.tokens.sts.global.api.aws`
 - `aud`
-- `sub`, the principal ARN, for example `arn:aws:iam::123456789012:role/DataProcessingRole`
+- `sub`, by default the principal ARN, for example `arn:aws:iam::123456789012:role/DataProcessingRole`
 - `iat`, `exp`, `jti`
 
 AWS-specific claims are nested under the `https://sts.amazonaws.com/` namespace. They include `aws_account`, `source_region`, `org_id`, `ou_path`, `principal_tags`, `request_tags`, and session context such as `lambda_source_function_arn` ([Understanding token claims](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_outbound_token_claims.html)).
 
 ### Errors
 
-`JWTPayloadSizeExceeded` (400), `OutboundWebIdentityFederationDisabled` (403), `SessionDurationEscalation` (403: the token would outlive the calling session).
+`JWTPayloadSizeExceeded` (400), `OutboundWebIdentityFederationDisabled` (403), `SessionDurationEscalation` (403: the token would outlive the calling session). JWT-SVID requests can also fail with `RegionalSignerUnavailable` or `SignerNotConfigured` (both 404).
 
 ### Example
 
@@ -726,6 +796,26 @@ aws sts get-web-identity-token \
   "Expiration": "2026-10-10T22:44:21.703000+00:00"
 }
 ```
+
+## Workload identity operations
+
+`GetCertificate`, `GetTrustBundles` and `IssueWorkloadIdentityContext` came with IAM agent and workload identity, in preview since 2026-12-01 ([What's New](https://aws.amazon.com/about-aws/whats-new/2026/12/aws-iam-agent-workload-identity/)). It gives each agent or workload a SPIFFE-compliant identity on top of its IAM role. At launch it works with Amazon EKS, Amazon Bedrock AgentCore Runtime and AgentCore Gateway. None of the three is on the STS global endpoint.
+
+```text
+AWS service -> STS : IssueWorkloadIdentityContext(attestation document, template, target role)
+AWS service -> STS : AssumeRole(ProvidedContexts = [that context])
+Workload    -> STS : GetCertificate(CSR)                       -> X509-SVID for mTLS
+Workload    -> STS : GetWebIdentityToken(TokenType = JWT_SVID) -> JWT-SVID
+Verifier    -> STS : GetTrustBundles(provider ARN)             -> keys to check either one
+```
+
+| Operation | Caller | Key parameters | Notes |
+| --- | --- | --- | --- |
+| [`IssueWorkloadIdentityContext`](https://docs.aws.amazon.com/STS/latest/APIReference/API_IssueWorkloadIdentityContext.html) | AWS services only | `AttestationDocument`, `WorkloadIdentityTemplateArn`, `TargetRoleArn`, `DurationSeconds` (60 to 300, default 60), `SessionDurationSeconds` (900 to 43200) | The template's attestation policy must allow the calling service. The document is logged to CloudTrail. |
+| [`GetCertificate`](https://docs.aws.amazon.com/STS/latest/APIReference/API_GetCertificate.html) | Role session with a workload identity | `CertificateSigningRequest`, `MaxDurationSeconds` (3600 to 43200, default 43200) | Only the public key is taken from the CSR. The certificate can outlive the calling session. |
+| [`GetTrustBundles`](https://docs.aws.amazon.com/STS/latest/APIReference/API_GetTrustBundles.html) | Any principal with permission, in the owning account or organization | `ProviderArn` | Fetch again every `spiffe_refresh_hint` seconds. Take trust anchors from here, not from the certificate chain. |
+
+Errors: `MalformedCertificateSigningRequest` (400), `RegionalSignerUnavailable` (404), `SignerNotConfigured` (404), `ResourceNotFound` (404), `InvalidAttestationDocument`.
 
 ## GetCallerIdentity
 
@@ -902,12 +992,14 @@ Operation-specific errors:
 | `ExpiredTradeInToken` | 400 | GetDelegatedAccessToken |
 | `IDPCommunicationError` | 400 | AssumeRoleWithWebIdentity |
 | `IDPRejectedClaim` | 403 | AssumeRoleWithSAML, AssumeRoleWithWebIdentity |
+| `InsufficientSessionLifetime` | 400 | GetScopedCredentials |
 | `InvalidAuthorizationMessage` | 400 | DecodeAuthorizationMessage |
 | `InvalidIdentityToken` | 400 | AssumeRoleWithSAML, AssumeRoleWithWebIdentity |
+| `InvalidSubjectCredentials` | 400 | GetScopedCredentials |
 | `JWTPayloadSizeExceeded` | 400 | GetWebIdentityToken |
-| `MalformedPolicyDocument` | 400 | AssumeRole, AssumeRoleWithSAML, AssumeRoleWithWebIdentity, GetFederationToken |
+| `MalformedPolicyDocument` | 400 | AssumeRole, AssumeRoleWithSAML, AssumeRoleWithWebIdentity, GetFederationToken, GetScopedCredentials |
 | `OutboundWebIdentityFederationDisabled` | 403 | GetWebIdentityToken |
-| `PackedPolicyTooLarge` | 400 | AssumeRole, AssumeRoleWithSAML, AssumeRoleWithWebIdentity, GetFederationToken, GetDelegatedAccessToken |
+| `PackedPolicyTooLarge` | 400 | AssumeRole, AssumeRoleWithSAML, AssumeRoleWithWebIdentity, GetFederationToken, GetDelegatedAccessToken, GetScopedCredentials |
 | `RegionDisabled` | 403 | AssumeRole, AssumeRoleWithSAML, AssumeRoleWithWebIdentity, AssumeRoot, GetFederationToken, GetSessionToken |
 | `SessionDurationEscalation` | 403 | GetWebIdentityToken |
 

@@ -7,7 +7,7 @@ import { OpDetail } from "./OpDetail";
 import { FAMILIES, HOLDINGS, OPS, opById, type Holding, type OpId } from "./ops";
 
 /**
- * The picker and the eleven windows. Choosing what you hold lights up the
+ * The picker and the windows. Choosing what you hold lights up the
  * windows that will serve you; choosing a window prints its pass below.
  */
 export function TicketWindows() {
