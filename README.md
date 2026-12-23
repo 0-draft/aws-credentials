@@ -28,7 +28,7 @@ This repository was called `assume-role` until 2026-11-08, when the former `call
 | 7 | Trust policies | Two-gates lab, GitHub OIDC trust policy evaluator, confused-deputy walkthrough, condition-key catalogue |
 | 8 | Logs & limits | Annotated CloudTrail records, 600 RPS quota lab, threat cards and hardening checklist |
 | 9 | Errors | Paste an error message and get the cause and the fix |
-| 10–11 | Timeline, glossary | STS history 2011–2026, 43 terms in EN/JA |
+| 10–11 | Timeline, glossary | STS history 2011–2026, 44 terms in EN/JA |
 
 The research behind every number lives in [`docs/`](docs/README.md), with sources. Facts were checked against AWS documentation, What's New posts, the AWS SDK endpoint data and the GitHub changelog on 2026-11-11; APIs, Regions, quotas and launches were re-checked on 2026-12-24. Where AWS sources disagree, the docs say so.
 

@@ -29,7 +29,7 @@ Temporary credentials matter because they expire on their own. A leaked long-ter
 | Session policies | 1 inline plus up to 10 managed ARNs, 2,048 characters of plaintext |
 | Session tags | Up to 50; key 128 characters, value 256 |
 | Session token | Up to 4,096 bytes since September 2026 (`SessionTokenSize`, `SessionTokenUtilization`) |
-| Request quota | 600 requests per second per account per Region, shared by most STS APIs |
+| Request quota | 600 requests per second per account per Region, shared by six STS APIs; `GetScopedCredentials` and `GetWebIdentityToken` have 200 each |
 | API version | Query protocol, `Version=2011-06-15`, SigV4 service name `sts` |
 
 ## Where to go next

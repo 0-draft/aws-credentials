@@ -121,7 +121,7 @@ function VerticalTimeline({ events }: { events: TimelineEvent[] }) {
 function NowLabel() {
   const { t } = useLang();
   return (
-    <span>{t({ en: "You are here: October 2026", ja: "現在地: 2026 年 10 月" })}</span>
+    <span>{t({ en: "You are here: December 2026", ja: "現在地: 2026 年 12 月" })}</span>
   );
 }
 

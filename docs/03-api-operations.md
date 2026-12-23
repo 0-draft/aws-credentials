@@ -99,10 +99,10 @@ The Service Authorization Reference lists these as "defined by AWS Security Toke
 | --- | --- | --- | --- |
 | `sts:GetServiceBearerToken` | Obtain an STS bearer token (for example, required by CodeArtifact `GetAuthorizationToken`) | none | `sts:AWSServiceName`, `sts:DurationSeconds` |
 | `sts:SetContext` | Set context keys (trusted context assertions, for example IAM Identity Center trusted identity propagation) on an STS session | `role`, `self-session` | `aws:ResourceTag/${TagKey}`, `iam:ResourceTag/${TagKey}`, `sts:RequestContext/${ContextKey}`, `sts:RequestContextProviders` |
-| `sts:SetSourceIdentity` | Set a source identity on an STS session | `role` | `aws:ResourceTag/${TagKey}`, `iam:ResourceTag/${TagKey}`, `sts:SourceIdentity` |
+| `sts:SetSourceIdentity` | Set a source identity on an STS session | `role` | `aws:ResourceTag/${TagKey}`, `iam:ResourceTag/${TagKey}`, `sts:RequestContext/${ContextKey}`, `sts:RequestContextProviders`, `sts:SourceIdentity` |
 | `sts:SetWebIdentityTokenScope` | Set the `scope` claim on the JWT from `GetWebIdentityToken` | none | `sts:IdentityTokenScope`, `sts:IdentityTokenAudience`, `sts:DurationSeconds`, `sts:SigningAlgorithm`, `sts:SubjectMode`, `aws:RequestTag/${TagKey}`, `aws:TagKeys` |
 | `sts:TagGetWebIdentityToken` | Add tags (custom claims) to the JWT from `GetWebIdentityToken` | none | `aws:RequestTag/${TagKey}`, `aws:TagKeys` |
-| `sts:TagSession` | Add session tags to an STS session | `role` | `aws:RequestTag/${TagKey}`, `aws:ResourceTag/${TagKey}`, `aws:TagKeys`, `iam:ResourceTag/${TagKey}`, `saml:aud`, `sts:TransitiveTagKeys` |
+| `sts:TagSession` | Add session tags to an STS session | `role` | `aws:RequestTag/${TagKey}`, `aws:ResourceTag/${TagKey}`, `aws:TagKeys`, `iam:ResourceTag/${TagKey}`, `saml:aud`, `sts:RequestContext/${ContextKey}`, `sts:RequestContextProviders`, `sts:TransitiveTagKeys` |
 
 `sts:TagSession` must be allowed in addition to the action that matches the API operation. When an IdP passes session tags, the trust policy of every role connected to that IdP must allow `sts:TagSession`, or `AssumeRole*` fails ([Pass session tags in AWS STS](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_session-tags.html)). `sts:GetServiceBearerToken` is required for CodeArtifact, and adding it to a CodeArtifact domain resource policy has no effect ([CodeArtifact tokens](https://docs.aws.amazon.com/codeartifact/latest/ug/tokens-authentication.html), [Service bearer tokens](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_bearer.html)).
 
@@ -129,12 +129,12 @@ Durations are min / default / max. "Temp creds OK" means the operation can be ca
 | Operation | Typical caller | Request auth | Temp creds OK | Duration min / default / max | MFA params | Session policies | Session tags | Returns | Principal ARN of result |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `AssumeRole` | IAM user or role session (also AWS services) | SigV4 | Yes (role chaining caps at 1 h) | 900 s / 3600 s / role `MaxSessionDuration` (1 h to 12 h, 43200 s) | Yes (`SerialNumber`, `TokenCode`) | Yes (1 inline + up to 10 ARNs) | Yes (up to 50, transitive) | Credentials, AssumedRoleUser, SourceIdentity, size fields | `arn:aws:sts::ACCT:assumed-role/ROLE/SESSION` |
-| `AssumeRoleWithSAML` | Anyone holding a SAML response from a trusted IdP | None (unsigned) | Not applicable | 900 s / 3600 s / min(role max, `SessionNotOnOrAfter`) | No | Yes | Yes (via SAML attributes) | Credentials, AssumedRoleUser, Issuer, Audience, Subject, SubjectType, NameQualifier, SourceIdentity | `arn:aws:sts::ACCT:assumed-role/ROLE/SESSION` |
-| `AssumeRoleWithWebIdentity` | Anyone holding an OIDC ID token / OAuth 2.0 token | None (unsigned) | Not applicable | 900 s / 3600 s / role max (12 h) | No | Yes | Yes (via token claim) | Credentials, AssumedRoleUser, SubjectFromWebIdentityToken, Audience, Provider, SourceIdentity | `arn:aws:sts::ACCT:assumed-role/ROLE/SESSION` |
+| `AssumeRoleWithSAML` | Anyone holding a SAML response from a trusted IdP | None (unsigned) | Not applicable | 900 s / 3600 s / min(role max, `SessionNotOnOrAfter`) | No | Yes | Yes (via SAML attributes) | Credentials, AssumedRoleUser, Issuer, Audience, Subject, SubjectType, NameQualifier, SourceIdentity, TrustedIdentityPropagationContext | `arn:aws:sts::ACCT:assumed-role/ROLE/SESSION` |
+| `AssumeRoleWithWebIdentity` | Anyone holding an OIDC ID token / OAuth 2.0 token | None (unsigned) | Not applicable | 900 s / 3600 s / role max (12 h) | No | Yes | Yes (via token claim) | Credentials, AssumedRoleUser, SubjectFromWebIdentityToken, Audience, Provider, SourceIdentity, TrustedIdentityPropagationContext | `arn:aws:sts::ACCT:assumed-role/ROLE/SESSION` |
 | `AssumeRoot` | Principal in the Organizations management account or IAM delegated admin account (not root) | SigV4, regional endpoint only | Yes (a CloudTrail example shows an `AssumedRole` session calling it, [IAM](https://docs.aws.amazon.com/IAM/latest/UserGuide/cloudtrail-track-privileged-tasks.html)) | 0 s (API range) / 900 s / 900 s | No | Task policy only (`TaskPolicyArn`, 1 of 5 AWS managed `root-task` policies) | No | Credentials, SourceIdentity, size fields | Actions in the session are logged as `type: Root`, `arn:aws:iam::MEMBER:root` |
 | `GetSessionToken` | IAM user (or root, not recommended) | SigV4, long-term keys | No | IAM user 900 s / 43200 s / 129600 s; root 900 s / 3600 s / 3600 s | Yes | No | No | Credentials, size fields | Same as calling IAM user (unverified) |
 | `GetFederationToken` | IAM user (or root, not recommended), typically a broker | SigV4, long-term keys | No | IAM user 900 s / 43200 s / 129600 s; root 900 s / 3600 s / 3600 s | No | Yes (effectively required) | Yes (up to 50) | Credentials, FederatedUser, size fields | `arn:aws:sts::ACCT:federated-user/NAME` |
-| `GetDelegatedAccessToken` | Onboarded AWS Partner account | SigV4 | Unverified | Fixed by delegation request `SessionDuration` (300 s to 43200 s), counted from token release | No | Fixed by partner policy template | No | Credentials, AssumedPrincipal | `AssumedPrincipal` ARN (format unverified) |
+| `GetDelegatedAccessToken` | Onboarded AWS Partner account | SigV4 | Yes | Fixed by delegation request `SessionDuration` (300 s to 43200 s), counted from token release | No | Fixed by partner policy template | No | Credentials, AssumedPrincipal | `AssumedPrincipal` ARN (format unverified) |
 | `GetWebIdentityToken` | IAM role or IAM user (workload) | SigV4, regional endpoint only | Yes (token can't outlive session) | 60 s / 300 s / 3600 s (JWT lifetime) | No | No | Custom claims via `Tags` (up to 50) | `WebIdentityToken` (JWT), `Expiration` | Not applicable (JWT `sub` is the principal ARN by default) |
 | `GetScopedCredentials` | Any temporary session | SigV4, regional endpoint only | Yes, and only with them | 1 s / remaining session / 36 h, never past the end of the session | No | No; one inline scope-down policy per call, up to 3 layers | Carried over | Credentials, SessionInfo, ScopedPoliciesCount, SourceIdentity, size fields | Unchanged from the calling session |
 | `GetCertificate` | Role session with a workload identity | SigV4, regional endpoint only | Yes, and only with them | 3600 s / 43200 s / 43200 s (certificate) | No | No | No | Certificate, CertificateChain, NotBefore, NotAfter, Subject | Not applicable (SAN is the SPIFFE ID) |
@@ -175,9 +175,9 @@ Sources: [Compare AWS STS credentials](https://docs.aws.amazon.com/IAM/latest/Us
 | `ExternalId` | AssumeRole | 2 to 1224 chars, pattern `[\w+=,.@:\/-]*` |
 | `SerialNumber` | AssumeRole, GetSessionToken | 9 to 256 chars; hardware serial (for example `GAHT12345678`) or virtual MFA ARN (`arn:aws:iam::123456789012:mfa/user`) |
 | `TokenCode` | AssumeRole, GetSessionToken | Exactly 6 digits |
-| `SourceIdentity` | AssumeRole | 2 to 64 chars, `[\w+=,.@-]*`, must not start with `aws:` |
+| `SourceIdentity` | AssumeRole | 2 to 256 chars, `[\w+=,.@-]*`, must not start with `aws:` |
 | `ProvidedContexts.member.N` | AssumeRole | 1 to 5 `ProvidedContext` objects (`ProviderArn`, `ContextAssertion`) |
-| `MinimumSessionTokenSize` | AssumeRole, AssumeRoleWithSAML, AssumeRoleWithWebIdentity, AssumeRoot, GetFederationToken, GetSessionToken | 0 to 4096 bytes; pads the session token up to this size for testing |
+| `MinimumSessionTokenSize` | AssumeRole, AssumeRoleWithSAML, AssumeRoleWithWebIdentity, AssumeRoot, GetFederationToken, GetSessionToken, GetScopedCredentials | 0 to 4096 bytes; pads the session token up to this size for testing |
 
 Sources: [AssumeRole](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html), [AssumeRoleWithSAML](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRoleWithSAML.html), [AssumeRoleWithWebIdentity](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRoleWithWebIdentity.html), [GetFederationToken](https://docs.aws.amazon.com/STS/latest/APIReference/API_GetFederationToken.html), [GetSessionToken](https://docs.aws.amazon.com/STS/latest/APIReference/API_GetSessionToken.html), [AssumeRoot](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRoot.html).
 
@@ -231,7 +231,7 @@ Temporary credentials can call it, including credentials from `GetSessionToken`.
 | `ExternalId` | No | 2 to 1224 chars; confused-deputy protection for third parties |
 | `SerialNumber` | No | MFA device serial or ARN, 9 to 256 chars |
 | `TokenCode` | No | 6-digit TOTP |
-| `SourceIdentity` | No | 2 to 64 chars; persists across chained sessions; requires `sts:SetSourceIdentity` |
+| `SourceIdentity` | No | 2 to 256 chars; persists across chained sessions; requires `sts:SetSourceIdentity` |
 | `ProvidedContexts.member.N` | No | 1 to 5 trusted context assertions, for example from `arn:aws:iam::aws:contextProvider/IdentityCenter`; requires `sts:SetContext` |
 | `MinimumSessionTokenSize` | No | 0 to 4096 |
 
@@ -251,7 +251,7 @@ The trust policy can require `"Condition": {"Bool": {"aws:MultiFactorAuthPresent
 
 ### Errors
 
-`ExpiredToken` (400), `MalformedPolicyDocument` (400), `PackedPolicyTooLarge` (400), `RegionDisabled` (403), plus common errors such as `AccessDenied`.
+`ExpiredToken` (400), `InvalidContextAssertion` (400), `MalformedPolicyDocument` (400), `PackedPolicyTooLarge` (400), `RegionDisabled` (403), plus common errors such as `AccessDenied`.
 
 ### Example
 
@@ -334,7 +334,7 @@ No MFA parameters ([Compare AWS STS credentials](https://docs.aws.amazon.com/IAM
 - `Subject`: the `NameID`
 - `SubjectType`: for example `transient` or `persistent`; the `urn:oasis:names:tc:SAML:2.0:nameid-format:` prefix is stripped
 
-It also returns `NameQualifier`, which is `BASE64(SHA1(Issuer + AccountId + "/" + ProviderFriendlyName))`, along with `SourceIdentity` and the size fields.
+It also returns `NameQualifier`, which is `BASE64(SHA1(Issuer + AccountId + "/" + ProviderFriendlyName))`, along with `SourceIdentity`, `TrustedIdentityPropagationContext` and the size fields.
 
 ### Errors
 
@@ -411,7 +411,7 @@ No MFA parameters.
 
 ### Returns
 
-`Credentials`, `AssumedRoleUser`, `SubjectFromWebIdentityToken` (the `sub` claim, 6 to 255 chars), `Audience` (the client ID), `Provider` (`iss`, or the `ProviderId` for OAuth 2.0), `SourceIdentity`, plus the size fields.
+`Credentials`, `AssumedRoleUser`, `SubjectFromWebIdentityToken` (the `sub` claim, 6 to 255 chars), `Audience` (the client ID), `Provider` (`iss`, or the `ProviderId` for OAuth 2.0), `SourceIdentity`, `TrustedIdentityPropagationContext` (identity carried by trusted identity propagation), plus the size fields.
 
 ### Errors
 
@@ -670,7 +670,7 @@ The token can only be redeemed by the partner account that created the request. 
 
 ### Errors
 
-`ExpiredTradeInToken` (400), `PackedPolicyTooLarge` (400).
+`ExpiredTradeInToken` (400), `PackedPolicyTooLarge` (400), `RegionDisabled` (403).
 
 ### MFA, session policies, tags
 
@@ -694,7 +694,7 @@ aws sts get-delegated-access-token --trade-in-token "eyJhbGciOi...EXAMPLE"
 }
 ```
 
-The CLI flag name follows the standard parameter-to-flag mapping. The `AssumedPrincipal` value is illustrative; its exact format is **(unverified)**. Whether temporary credentials can call this API is also **(unverified)**.
+The CLI flag name follows the standard parameter-to-flag mapping. The `AssumedPrincipal` value is illustrative; its exact format is **(unverified)**. Temporary credentials can call this API: AWS lists it among the operations open to `GetSessionToken` and `GetFederationToken` sessions ([Compare AWS STS credentials](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_sts-comparison.html)).
 
 ## GetScopedCredentials
 
@@ -815,7 +815,7 @@ Verifier    -> STS : GetTrustBundles(provider ARN)             -> keys to check 
 | [`GetCertificate`](https://docs.aws.amazon.com/STS/latest/APIReference/API_GetCertificate.html) | Role session with a workload identity | `CertificateSigningRequest`, `MaxDurationSeconds` (3600 to 43200, default 43200) | Only the public key is taken from the CSR. The certificate can outlive the calling session. |
 | [`GetTrustBundles`](https://docs.aws.amazon.com/STS/latest/APIReference/API_GetTrustBundles.html) | Any principal with permission, in the owning account or organization | `ProviderArn` | Fetch again every `spiffe_refresh_hint` seconds. Take trust anchors from here, not from the certificate chain. |
 
-Errors: `MalformedCertificateSigningRequest` (400), `RegionalSignerUnavailable` (404), `SignerNotConfigured` (404), `ResourceNotFound` (404), `InvalidAttestationDocument`.
+Errors: `MalformedCertificateSigningRequest` (400), `RegionalSignerUnavailable` (404), `SignerNotConfigured` (404), `ResourceNotFound` (404), `InvalidAttestationDocument` (400), `InvalidWorkloadIdentityConfiguration` (400).
 
 ## GetCallerIdentity
 
@@ -994,13 +994,14 @@ Operation-specific errors:
 | `IDPRejectedClaim` | 403 | AssumeRoleWithSAML, AssumeRoleWithWebIdentity |
 | `InsufficientSessionLifetime` | 400 | GetScopedCredentials |
 | `InvalidAuthorizationMessage` | 400 | DecodeAuthorizationMessage |
+| `InvalidContextAssertion` | 400 | AssumeRole |
 | `InvalidIdentityToken` | 400 | AssumeRoleWithSAML, AssumeRoleWithWebIdentity |
 | `InvalidSubjectCredentials` | 400 | GetScopedCredentials |
 | `JWTPayloadSizeExceeded` | 400 | GetWebIdentityToken |
 | `MalformedPolicyDocument` | 400 | AssumeRole, AssumeRoleWithSAML, AssumeRoleWithWebIdentity, GetFederationToken, GetScopedCredentials |
 | `OutboundWebIdentityFederationDisabled` | 403 | GetWebIdentityToken |
 | `PackedPolicyTooLarge` | 400 | AssumeRole, AssumeRoleWithSAML, AssumeRoleWithWebIdentity, GetFederationToken, GetDelegatedAccessToken, GetScopedCredentials |
-| `RegionDisabled` | 403 | AssumeRole, AssumeRoleWithSAML, AssumeRoleWithWebIdentity, AssumeRoot, GetFederationToken, GetSessionToken |
+| `RegionDisabled` | 403 | AssumeRole, AssumeRoleWithSAML, AssumeRoleWithWebIdentity, AssumeRoot, GetFederationToken, GetSessionToken, GetDelegatedAccessToken |
 | `SessionDurationEscalation` | 403 | GetWebIdentityToken |
 
 Common errors for every operation include `AccessDeniedException` (403), `ExpiredTokenException` (403), `IncompleteSignature`, `InvalidParameterValue`, `MissingAuthenticationToken`, `RequestExpired` (more than 15 minutes of clock skew), `ThrottlingException`, `UnrecognizedClientException`, and `ValidationError` ([Common Error Types](https://docs.aws.amazon.com/STS/latest/APIReference/CommonErrors.html)).

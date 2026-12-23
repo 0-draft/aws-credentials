@@ -227,6 +227,7 @@ export const OPS: Op[] = [
       "SubjectType",
       "NameQualifier",
       "SourceIdentity",
+      "TrustedIdentityPropagationContext",
       "SessionTokenSize",
       "SessionTokenUtilization",
     ],
@@ -299,6 +300,7 @@ export const OPS: Op[] = [
       "Audience",
       "Provider",
       "SourceIdentity",
+      "TrustedIdentityPropagationContext",
       "SessionTokenSize",
       "SessionTokenUtilization",
     ],
@@ -567,7 +569,7 @@ export const OPS: Op[] = [
     ref: `${REF}GetDelegatedAccessToken.html`,
     matrix: {
       caller: { en: "Onboarded AWS Partner", ja: "オンボード済み AWS パートナー" },
-      temp: { en: "Unverified", ja: "未検証" },
+      temp: { en: "Yes", ja: "可" },
       duration: {
         en: "Set by delegation (5 min to 12 h)",
         ja: "委任リクエストで決定 (5 分〜12 時間)",

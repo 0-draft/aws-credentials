@@ -333,7 +333,7 @@ Source identity is a caller-supplied string (usually a human username or email) 
 - Every role connected to an IdP that sends a source identity must allow `sts:SetSourceIdentity` in its trust policy, or the `AssumeRole*` call fails.
 - In the initial request the key is `sts:SourceIdentity`; in all later requests made with the session it is `aws:SourceIdentity`. During a chained assume, both are present.
 - Cannot start with `aws:`; allowed characters are alphanumerics and `_ + = , . @ -`.
-- Length: the STS API reference says 2-64 characters ([AssumeRole API](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html)); the IAM User Guide says 2-256 characters ([source identity guide](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_temp_control-access_monitor.html)). Use <= 64 to be safe.
+- Length: 2-256 characters ([AssumeRole API](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html), [source identity guide](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_temp_control-access_monitor.html)). The API reference said 2-64 until late 2026.
 - Logged in CloudTrail: `requestParameters.sourceIdentity` on the `AssumeRole` event, and `userIdentity.sessionContext.sourceIdentity` on every action taken with the session.
 - Not captured by CloudTrail when an AWS service or service-linked role acts on behalf of the identity.
 - The console Switch Role feature cannot assume a role that requires a source identity.
@@ -709,13 +709,13 @@ Two sessions you cannot rein in by policy: credentials from `GetFederationToken`
 | Session tags | 50; key 128 chars; value 256 chars |
 | Transitive tag keys | 50 |
 | `RoleSessionName` | 2-64 chars |
-| `SourceIdentity` | 2-64 chars (API reference); 2-256 (User Guide) |
+| `SourceIdentity` | 2-256 chars |
 | `ExternalId` | 2-1,224 chars |
 | `ProvidedContexts` | 1-5 items |
 | `MinimumSessionTokenSize` | 0-4,096 bytes |
 | SAML response (base64) | 100,000 chars |
 | Role trust policy length | 2,048 chars default, up to 8,192 via quota |
-| STS request rate | 600 RPS per account per Region (default) |
+| STS request rate | 600 RPS per account per Region (default), shared by six operations; `GetScopedCredentials` and `GetWebIdentityToken` 200 RPS each |
 
 ## Sources
 

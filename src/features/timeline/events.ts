@@ -437,7 +437,7 @@ export const EVENTS: TimelineEvent[] = [
     source: "https://aws.amazon.com/about-aws/whats-new/2026/09/aws-sts-vpc-oidc/",
   },
   {
-    date: "2026-11",
+    date: "2026-11-09",
     category: "federation",
     title: {
       en: "Cross-partition federation",
