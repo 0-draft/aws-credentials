@@ -22,7 +22,7 @@ Conventions used below:
 | IAM Roles Anywhere | X.509 cert + private key signature | `rolesanywhere:CreateSession` (`POST /sessions`) | `AssumeRole` by `rolesanywhere.amazonaws.com` | 900 s to 43200 s, min(profile, request) |
 | IAM Identity Center (CLI) | SSO OIDC access token | `sso:GetRoleCredentials` (`portal.sso.<region>.amazonaws.com`) | Internal (SAML-based, see below) | Permission set session duration, 1 h to 12 h |
 | IAM Identity Center (console) | Portal session | `Federate` (portal) | `AssumeRoleWithSAML` against `AWSSSO_*_DO_NOT_DELETE` provider | 1 h to 12 h |
-| `aws login` | Console session | AWS Sign-In OAuth 2.0 (`signin:AuthorizeOAuth2Access`, `signin:CreateOAuth2Token`) | Internal to Sign-In | Refreshed every 15 min, session up to 12 h |
+| `aws login` | Console session | AWS Sign-In OAuth 2.0 (`signin:AuthorizeOAuth2Access`, `signin:CreateOAuth2Token`) | Internal to Sign-In | Refreshed every 15 min; session up to the role's maximum (12 h), or up to 90 days if an administrator sets a sign-in duration |
 | SAML 2.0 IdP | Signed SAML assertion | `signin.aws.amazon.com/saml` (console) | `AssumeRoleWithSAML` (unsigned call) | 1 h default, 900 s to role max (12 h) |
 | Custom broker console URL | Broker's AWS creds | `signin.aws.amazon.com/federation` `getSigninToken` | `AssumeRole` or `GetFederationToken` by broker | Token valid 15 min; console up to 12 h (36 h for GFT) |
 | Cognito identity pool (enhanced) | IdP token | `cognito-identity:GetId` + `GetCredentialsForIdentity` | `AssumeRoleWithWebIdentity` by Cognito | 1 h |
@@ -171,7 +171,13 @@ signing_helper -> SDK                : {"Version":1,"AccessKeyId":...,"SecretAcc
 - Default role session name is the certificate serial number; custom names require `acceptRoleSessionName=true` on the profile ([CreateSession](https://docs.aws.amazon.com/rolesanywhere/latest/userguide/authentication-create-session.html)).
 - Trust policy needs `sts:AssumeRole`, `sts:TagSession`, `sts:SetSourceIdentity` for `rolesanywhere.amazonaws.com`; Subject, Issuer and SAN RDNs become principal tags such as `aws:PrincipalTag/x509Subject/CN`. Pin `aws:SourceArn` to the trust anchor ([trust model](https://docs.aws.amazon.com/rolesanywhere/latest/userguide/trust-model.html)).
 - Delivery modes of the helper: `credential-process`, `serve` (IMDSv2-compatible local server, default `127.0.0.1:9911`, consumed via `AWS_EC2_METADATA_SERVICE_ENDPOINT`), or `update` (writes the credentials file) ([credential helper](https://docs.aws.amazon.com/rolesanywhere/latest/userguide/credential-helper.html)).
+- Revocation: import CRLs yourself, or since 2026-11-05 let the trust anchor download them from the distribution points named in the certificates ([What's New](https://aws.amazon.com/about-aws/whats-new/2026/11/iam-roles-anywhere-cdp/)).
+- Aliases: since 2026-11-19 trust anchors, profiles and CRLs can have aliases, so one helper configuration works in every account and Region with only those two values changed ([What's New](https://aws.amazon.com/about-aws/whats-new/2026/11/iam-roles-anywhere-alias/)).
 - Pitfall: a trust policy without a certificate-attribute condition lets _any_ certificate from that CA assume the role.
+
+### Agent and Workload Identity (Preview)
+
+In preview since 2026-12-01. A role says what a workload may do; a workload identity says which workload it is. EKS Pod Identity, Bedrock AgentCore Runtime or AgentCore Gateway attests the workload, STS turns that into a SPIFFE ID, and the role session carries it. IAM policies can test it, CloudTrail records it, and the workload can trade it for an X509-SVID or JWT-SVID ([IAM](https://aws.amazon.com/about-aws/whats-new/2026/12/aws-iam-agent-workload-identity/), [EKS](https://aws.amazon.com/about-aws/whats-new/2026/12/eks-supports-iam-for-agents-preview/)). The calls are in [03-api-operations.md](03-api-operations.md#workload-identity-operations).
 
 ### Other AWS Services (Brief)
 
@@ -232,7 +238,8 @@ SDK  -> Sign-In  : refresh every 15 min (as needed) until the session limit
 ```
 
 - Permissions: `SignInLocalDevelopmentAccess` grants `signin:AuthorizeOAuth2Access` and `signin:CreateOAuth2Token` on `arn:aws:signin:*:*:oauth2/public-client/*`; `.../localhost` is same-device and `.../remote` is cross-device ([managed policy](https://docs.aws.amazon.com/aws-managed-policy/latest/reference/SignInLocalDevelopmentAccess.html), [Sign-In policies](https://docs.aws.amazon.com/signin/latest/userguide/security-iam-awsmanpol.html)). Deny those actions in an SCP to disable it org-wide.
-- Lifetime: credentials refreshed every 15 minutes; the overall session lasts up to the principal's session duration, maximum 12 hours ([CLI guide](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html)).
+- Lifetime: credentials refreshed every 15 minutes; by default the overall session lasts up to the principal's session duration, maximum 12 hours ([CLI guide](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html)).
+- Longer sessions: since 2026-11-23 an administrator can set a sign-in duration from 1 hour to 90 days on an IAM user or role (`MaxSigninSessionDuration`). It is separate from `MaxSessionDuration`, covers OAuth sign-ins such as `aws login` and the AWS MCP Server, and does not change console or STS sessions ([AWS Security Blog](https://aws.amazon.com/blogs/security/extend-aws-sign-in-duration-up-to-90-days-for-aws-cli-sdk-and-mcp/)).
 - Older SDKs: expose it through `credential_process = aws configure export-credentials --profile signin --format process` ([CLI guide](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html)).
 - Which STS operation Sign-In uses internally is not documented (unverified). The CLI reference example shows the resulting identity as an `assumed-role` ARN for a role session ([CLI reference](https://docs.aws.amazon.com/cli/latest/reference/login/index.html)).
 
@@ -302,7 +309,7 @@ CLI  -> STS : GetSessionToken signed with long-term AKIA... keys
 STS  -> CLI : ASIA... credentials, aws:MultiFactorAuthPresent=true in later requests
 ```
 
-- Must be called with an IAM user's long-term keys; 900 s to 129600 s (36 h), default 43200 s; root user 900 to 3600 s. The resulting credentials cannot call IAM unless MFA info is included and can only call STS `AssumeRole` and `GetCallerIdentity` ([GetSessionToken](https://docs.aws.amazon.com/STS/latest/APIReference/API_GetSessionToken.html)).
+- Must be called with an IAM user's long-term keys; 900 s to 129600 s (36 h), default 43200 s; root user 900 to 3600 s. The resulting credentials cannot call IAM unless MFA info is included and can only call STS `AssumeRole`, `GetCallerIdentity`, `GetDelegatedAccessToken`, `GetScopedCredentials` and `GetWebIdentityToken` ([GetSessionToken](https://docs.aws.amazon.com/STS/latest/APIReference/API_GetSessionToken.html)).
 - `aws configure mfa-login` wraps this and writes the result into a profile; OTP devices only, not passkeys/U2F ([CLI reference](https://docs.aws.amazon.com/cli/latest/reference/configure/mfa-login.html)).
 - Alternative: put `mfa_serial` in a `role_arn` profile so the CLI calls `AssumeRole` with `SerialNumber`/`TokenCode`.
 
