@@ -589,8 +589,8 @@ export const OPS: Op[] = [
       ja: "`sts:GetScopedCredentials` を許可された一時認証情報です。IAM ユーザーの長期キーとルートでは呼べません。IAM ユーザーは先に `GetSessionToken` を呼びます。",
     },
     duration: {
-      en: "From 1 s up to whatever is left of the calling session, which is also the default. Asking for more fails with `InsufficientSessionLifetime`.",
-      ja: "1 秒から、呼び出し元セッションの残り時間までで、既定も残り時間です。それより長く指定すると `InsufficientSessionLifetime` で失敗します。",
+      en: "From 1 s to 36 h, but never past the end of the calling session, which is also the default. Asking for more fails with `InsufficientSessionLifetime`.",
+      ja: "1 秒から 36 時間までですが、呼び出し元セッションの期限は超えられません。既定もその期限までです。それより長く指定すると `InsufficientSessionLifetime` で失敗します。",
     },
     mfa: NO,
     sessionPolicy: {
@@ -634,7 +634,7 @@ export const OPS: Op[] = [
     matrix: {
       caller: { en: "Any temporary session", ja: "一時認証情報のセッション" },
       temp: { en: "Yes, and only with them", ja: "可 (一時認証情報でのみ)" },
-      duration: { en: "1 s / remaining / remaining", ja: "1 秒 / 残り時間 / 残り時間" },
+      duration: { en: "1 s / remaining / 36 h", ja: "1 秒 / 残り時間 / 36 時間" },
     },
   },
   {
