@@ -157,7 +157,7 @@ export AWS_STS_REGIONAL_ENDPOINTS=regional
 
 ### Default behavior per SDK (current AWS table)
 
-From the [SDK Reference Guide](https://docs.aws.amazon.com/sdkref/latest/guide/feature-sts-regionalized-endpoints.html), as published on 2026-11-11 (unchanged since 2026-10-10). "Fallback" is what happens when a Regional endpoint should be used but no Region is configured.
+From the [SDK Reference Guide](https://docs.aws.amazon.com/sdkref/latest/guide/feature-sts-regionalized-endpoints.html), as published on 2026-12-24 (unchanged since 2026-10-10). "Fallback" is what happens when a Regional endpoint should be used but no Region is configured.
 
 | SDK or tool | Supports setting | Default value | Default STS endpoint | Fallback with no Region |
 | --- | --- | --- | --- | --- |
@@ -386,7 +386,7 @@ The `sts-oidc` endpoint does **not** support endpoint policies. To route issuer 
 
 ## Quotas and throttling
 
-- **600 requests per second, per account, per Region**, shared by `AssumeRole`, `DecodeAuthorizationMessage`, `GetAccessKeyInfo`, `GetCallerIdentity`, `GetFederationToken` and `GetSessionToken`. Requests by AWS service principals do not count. For cross-account `AssumeRole`, only the calling account's quota is consumed. Increases go through AWS Support ([IAM and AWS STS quotas](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html)).
+- **600 requests per second, per account, per Region**, shared by `AssumeRole`, `DecodeAuthorizationMessage`, `GetAccessKeyInfo`, `GetCallerIdentity`, `GetFederationToken` and `GetSessionToken`. `GetScopedCredentials` and `GetWebIdentityToken` have separate quotas of 200 requests per second each. Requests by AWS service principals do not count. For cross-account `AssumeRole`, only the calling account's quota is consumed. Increases go through AWS Support ([IAM and AWS STS quotas](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html)).
 - **Global vs Regional quotas.** "Requests to the global endpoint will not share a requests per second (RPS) quota with AWS STS Regional endpoints in Regions that are enabled by default. When a request to the AWS STS global endpoint originates from a single Region, it will count against the global endpoint's RPS quota. However, when requests come from multiple Regions, each additional Region will receive its own independent RPS quota" ([IAM and AWS STS quotas](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html)).
 - Throttling is evaluated per account **and per endpoint**. "If you make a request from the same account to a different regional endpoint or the global endpoint, that request will count against different criteria" ([AWS Security Blog: monitor IAM at scale, part 2](https://aws.amazon.com/blogs/security/how-to-monitor-and-query-iam-resources-at-scale-part-2/)). Spreading load across Regional endpoints therefore spreads throttling budgets, but stick to the workload's own Region for resilience reasons.
 - `AssumeRoleWithWebIdentity` can time out if the IdP round trip exceeds about 5 seconds. Use Regional endpoints to cut STS-side latency ([re:Post: InvalidIdentityToken](https://repost.aws/knowledge-center/iam-sts-invalididentitytoken)).

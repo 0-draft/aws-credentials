@@ -6,6 +6,7 @@
  * - Calls made by AWS service principals don't count.
  * - Cross-account AssumeRole counts against the caller's account only.
  * - The global endpoint has its own budget, separate per originating Region.
+ * - GetScopedCredentials and GetWebIdentityToken have a quota of 200 each.
  * - Other operations (the web identity / SAML calls, AssumeRoot…) are not on
  *   the documented list; their limits are not published.
  */

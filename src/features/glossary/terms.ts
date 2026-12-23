@@ -395,8 +395,8 @@ export const TERMS: Term[] = [
     term: "STS request quota",
     aka: ["throttling", "600 RPS", "クォータ"],
     def: {
-      en: "600 requests per second per account per Region, shared by AssumeRole, GetCallerIdentity, GetSessionToken and others. Calls made by AWS services don't count.",
-      ja: "アカウント・リージョンあたり毎秒 600 リクエストで、AssumeRole、GetCallerIdentity、GetSessionToken などが共有します。AWS サービスによる呼び出しは数えません。",
+      en: "600 requests per second per account per Region, shared by AssumeRole, GetCallerIdentity, GetSessionToken and others. `GetScopedCredentials` and `GetWebIdentityToken` have their own 200 each. Calls made by AWS services don't count.",
+      ja: "アカウント・リージョンあたり毎秒 600 リクエストで、AssumeRole、GetCallerIdentity、GetSessionToken などが共有します。`GetScopedCredentials` と `GetWebIdentityToken` は別枠で、それぞれ毎秒 200 リクエストです。AWS サービスによる呼び出しは数えません。",
     },
     chapter: "ops",
   },

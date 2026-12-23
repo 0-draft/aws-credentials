@@ -255,8 +255,8 @@ export function OpsSection() {
             k: { en: "Quota", ja: "クォータ" },
             v: { en: "600 rps", ja: "600 rps" },
             d: {
-              en: "Per account, per Region, shared by six operations. Increases go through AWS Support.",
-              ja: "アカウント・リージョンごとの枠を 6 つの操作で共有します。引き上げは AWS サポート経由です。",
+              en: "Per account, per Region, shared by six operations. `GetScopedCredentials` and `GetWebIdentityToken` get 200 rps each. Increases go through AWS Support.",
+              ja: "アカウント・リージョンごとの枠を 6 つの操作で共有します。`GetScopedCredentials` と `GetWebIdentityToken` は別枠で各 200 rps です。引き上げは AWS サポート経由です。",
             },
             src: "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html",
           },
@@ -269,7 +269,7 @@ export function OpsSection() {
             <div className="font-display text-3xl font-bold text-[var(--sts)]">
               {t(f.v)}
             </div>
-            <p className="mt-1 text-sm">{t(f.d)}</p>
+            <p className="mt-1 text-sm">{rich(t(f.d))}</p>
             <div className="mt-1 text-xs">
               <Src href={f.src}>{t({ en: "Source", ja: "出典" })}</Src>
             </div>

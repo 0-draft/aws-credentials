@@ -223,7 +223,7 @@ export const ERRORS: StsError[] = [
     id: "malformed-policy",
     code: "MalformedPolicyDocument",
     http: 400,
-    apis: [...ASSUME, "GetFederationToken"],
+    apis: [...ASSUME, "GetFederationToken", "GetScopedCredentials"],
     symptom: {
       en: "MalformedPolicyDocument: The request was rejected because the policy document was malformed",
       ja: "MalformedPolicyDocument: The request was rejected because the policy document was malformed",
@@ -244,7 +244,12 @@ export const ERRORS: StsError[] = [
     id: "packed-policy",
     code: "PackedPolicyTooLarge",
     http: 400,
-    apis: [...ASSUME, "GetFederationToken", "GetDelegatedAccessToken"],
+    apis: [
+      ...ASSUME,
+      "GetFederationToken",
+      "GetDelegatedAccessToken",
+      "GetScopedCredentials",
+    ],
     symptom: {
       en: "PackedPolicyTooLarge: The request was rejected because the total packed size of the session policies and session tags combined was too large",
       ja: "PackedPolicyTooLarge: The request was rejected because the total packed size of the session policies and session tags combined was too large",
@@ -301,8 +306,8 @@ export const ERRORS: StsError[] = [
       ja: "ThrottlingException: Rate exceeded",
     },
     cause: {
-      en: "More than 600 requests per second per account per Region for the operations that share the STS quota.",
-      ja: "STS のクォータを共有する操作で、アカウント・リージョンあたり毎秒 600 リクエストを超えました。",
+      en: "More than 600 requests per second per account per Region for the operations that share the STS quota, or more than 200 for `GetScopedCredentials` or `GetWebIdentityToken`.",
+      ja: "STS のクォータを共有する操作で、アカウント・リージョンあたり毎秒 600 リクエストを超えました。`GetScopedCredentials` と `GetWebIdentityToken` の上限は、それぞれ毎秒 200 です。",
     },
     fix: {
       en: "Cache credentials until shortly before expiry, let SDKs retry with backoff, spread load across Regional endpoints, or ask AWS Support for an increase.",
