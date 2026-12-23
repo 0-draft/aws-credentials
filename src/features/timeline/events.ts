@@ -24,10 +24,13 @@ const CATEGORY_CHAPTER: Record<Category, string> = {
 
 /** Events explained somewhere other than their category's chapter, keyed by English title. */
 const CHAPTER_OVERRIDE: Record<string, string> = {
+  "AWS IAM Credential Broker (preview)": "paths",
+  "AWS Credential Daemon (preview)": "paths",
   "GitHub OIDC without thumbprints": "trust",
   "OIDC thumbprints optional": "trust",
   "RCPs cover STS": "trust",
   "Provider-specific OIDC claims": "trust",
+  "Session limits set by the OIDC provider": "trust",
   "STS over PrivateLink": "endpoints",
 };
 
@@ -445,6 +448,85 @@ export const EVENTS: TimelineEvent[] = [
       ja: "あるパーティションの `GetWebIdentityToken` の JWT を、別パーティションのロールに対する `AssumeRoleWithWebIdentity` で交換できるようになりました (`aws`、`aws-cn`、`aws-us-gov`、`aws-eusc`)。",
     },
     source: "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-sts-cross-partition/",
+  },
+  {
+    date: "2026-11-19",
+    category: "api",
+    title: { en: "GetScopedCredentials", ja: "GetScopedCredentials" },
+    detail: {
+      en: "Cuts a weaker copy of the current session: same identity, fewer permissions, a shorter life, or both.",
+      ja: "今のセッションの弱いコピーを作る API です。ID はそのままで、権限か有効期間、またはその両方を絞れます。",
+    },
+    source:
+      "https://aws.amazon.com/about-aws/whats-new/2026/11/sts-getscopedcredentials/",
+  },
+  {
+    date: "2026-11-25",
+    category: "policy",
+    title: {
+      en: "Identity propagation beyond Identity Center",
+      ja: "ID の伝播が Identity Center 以外にも",
+    },
+    detail: {
+      en: "Trusted identity propagation now covers IAM federation and Roles Anywhere, and outbound JWTs can name the person behind the session.",
+      ja: "信頼された ID の伝播が IAM フェデレーションと Roles Anywhere に広がりました。アウトバウンド JWT にも、セッションの背後にいる本人を入れられます。",
+    },
+    source: "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-iam/",
+  },
+  {
+    date: "2026-11-29",
+    category: "federation",
+    title: {
+      en: "AWS IAM Credential Broker (preview)",
+      ja: "AWS IAM Credential Broker (プレビュー)",
+    },
+    detail: {
+      en: "Fetches OAuth tokens and API keys for outside services that do not accept a JWT from AWS.",
+      ja: "AWS が発行する JWT を受け付けない外部サービス向けに、OAuth トークンや API キーを取得します。",
+    },
+    source:
+      "https://aws.amazon.com/about-aws/whats-new/2026/11/aws-iam-credential-broker-preview/",
+  },
+  {
+    date: "2026-12-01",
+    category: "api",
+    title: {
+      en: "Agent and workload identity (preview)",
+      ja: "エージェント / ワークロード ID (プレビュー)",
+    },
+    detail: {
+      en: "STS issues SPIFFE identities: `GetCertificate`, `GetTrustBundles`, `IssueWorkloadIdentityContext`, and JWT-SVIDs from `GetWebIdentityToken`.",
+      ja: "STS が SPIFFE の ID を発行します。`GetCertificate`・`GetTrustBundles`・`IssueWorkloadIdentityContext` が加わり、`GetWebIdentityToken` は JWT-SVID も返せます。",
+    },
+    source:
+      "https://aws.amazon.com/about-aws/whats-new/2026/12/aws-iam-agent-workload-identity/",
+  },
+  {
+    date: "2026-12-01",
+    category: "api",
+    title: {
+      en: "AWS Credential Daemon (preview)",
+      ja: "AWS Credential Daemon (プレビュー)",
+    },
+    detail: {
+      en: "Seals credentials on your machine under a hardware-backed key instead of leaving them in plaintext files.",
+      ja: "手元のマシンの認証情報を平文ファイルに置かず、ハードウェアで保護された鍵で封印します。",
+    },
+    source: "https://aws.amazon.com/about-aws/whats-new/2026/12/aws-credential-daemon/",
+  },
+  {
+    date: "2026-12-08",
+    category: "federation",
+    title: {
+      en: "Session limits set by the OIDC provider",
+      ja: "OIDC プロバイダー側からのセッション制限",
+    },
+    detail: {
+      en: "Claims in the token can name the allowed roles, the session name and the maximum duration for `AssumeRoleWithWebIdentity`.",
+      ja: "`AssumeRoleWithWebIdentity` で引き受けてよいロール、セッション名、最大時間を、トークンのクレームで指定できるようになりました。",
+    },
+    source:
+      "https://aws.amazon.com/about-aws/whats-new/2026/12/sts-oidc-federation-controls/",
   },
 ];
 

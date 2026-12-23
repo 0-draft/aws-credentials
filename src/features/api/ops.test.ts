@@ -5,7 +5,7 @@ import type { L } from "@/i18n/lang";
 const filled = (l: L) => l.en.trim().length > 0 && l.ja.trim().length > 0;
 
 describe("ops data", () => {
-  it("lists exactly the 11 operations in the STS API Reference", () => {
+  it("lists exactly the 15 operations in the STS API Reference", () => {
     expect(OPS.map((o) => o.id).sort()).toEqual(
       [
         "AssumeRole",
@@ -15,10 +15,14 @@ describe("ops data", () => {
         "DecodeAuthorizationMessage",
         "GetAccessKeyInfo",
         "GetCallerIdentity",
+        "GetCertificate",
         "GetDelegatedAccessToken",
         "GetFederationToken",
+        "GetScopedCredentials",
         "GetSessionToken",
+        "GetTrustBundles",
         "GetWebIdentityToken",
+        "IssueWorkloadIdentityContext",
       ].sort(),
     );
   });
@@ -51,10 +55,14 @@ describe("ops data", () => {
     ]);
   });
 
-  it("AssumeRoot and GetWebIdentityToken are Regional-only", () => {
+  it("knows which operations the global endpoint does not serve", () => {
     expect(OPS.filter((o) => o.regionalOnly).map((o) => o.id)).toEqual([
       "AssumeRoot",
+      "GetScopedCredentials",
       "GetWebIdentityToken",
+      "GetCertificate",
+      "IssueWorkloadIdentityContext",
+      "GetTrustBundles",
     ]);
   });
 
@@ -103,6 +111,13 @@ describe("durations", () => {
     });
     expect(find("GetDelegatedAccessToken")).toMatchObject({ min: 300, max: 43200 });
     expect(find("GetDelegatedAccessToken").def).toBeUndefined();
+    expect(find("GetScopedCredentials")).toMatchObject({ min: 1, max: 129600 });
+    expect(find("GetScopedCredentials").def).toBeUndefined();
+    expect(find("GetCertificate", "certificate")).toMatchObject({
+      min: 3600,
+      def: 43200,
+      max: 43200,
+    });
   });
 
   it("only point at operations that issue something", () => {

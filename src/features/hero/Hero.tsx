@@ -54,8 +54,8 @@ export function Hero() {
       <div className="lg:col-start-1 lg:row-start-2">
         <p className="prose-col text-base text-[var(--muted)] sm:text-lg">
           {t({
-            en: "The AWS Security Token Service hands out short-lived keys to developers, CI jobs, EC2 instances, employees and admins. It has 11 APIs, a global endpoint that no longer works the way it used to, and dozens of regional, FIPS and IPv6 hostnames. This page draws all of it.",
-            ja: "AWS Security Token Service は、開発者・CI ジョブ・EC2・社員・管理者に短命のキーを配る窓口です。API は 11 個あり、グローバルエンドポイントの挙動はかつてと変わり、リージョン・FIPS・IPv6 のホスト名は数十個にのぼります。このページはそれを全部図にします。",
+            en: "The AWS Security Token Service hands out short-lived keys to developers, CI jobs, EC2 instances, employees and admins. It has 15 APIs, a global endpoint that no longer works the way it used to, and dozens of regional, FIPS and IPv6 hostnames. This page draws all of it.",
+            ja: "AWS Security Token Service は、開発者・CI ジョブ・EC2・社員・管理者に短命のキーを配る窓口です。API は 15 個あり、グローバルエンドポイントの挙動はかつてと変わり、リージョン・FIPS・IPv6 のホスト名は数十個にのぼります。このページはそれを全部図にします。",
           })}
         </p>
       </div>

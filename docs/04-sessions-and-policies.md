@@ -161,7 +161,7 @@ Session policies are passed at session creation and can only reduce permissions:
 | Managed session policies per call | 10 ARNs (`PolicyArns`), same account as the role | [AssumeRole API](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html) |
 | Plaintext size | Inline JSON + all managed ARN characters combined <= 2,048 characters | [Quotas](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html) |
 | Allowed characters | Tab, LF, CR, and U+0020 through U+00FF | [AssumeRole API](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html) |
-| Session token size | Separate, undocumented byte limit; session policies and tags both count | [Quotas](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html) |
+| Session token size | Separate limit, 4,096 bytes since 2026-09; session policies and tags both count | [Quotas](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html) |
 
 ### 3.2 Packed policy size and token utilization
 
@@ -190,6 +190,10 @@ aws sts assume-role \
 ```
 
 The resulting session can write only under `build-8812/` and only if `CiDeployer`'s identity policies also allow it.
+
+### 3.4 Narrowing a session you already hold
+
+Session policies apply only when a session is created. Since 2026-11-19, `GetScopedCredentials` narrows an existing one: it adds a scope-down policy, a shorter lifetime or both, and keeps the principal, session name, tags and source identity. Layers intersect, up to 3 per session ([API Reference](https://docs.aws.amazon.com/STS/latest/APIReference/API_GetScopedCredentials.html)). Details are in [03-api-operations.md](03-api-operations.md#getscopedcredentials).
 
 ## 4. Session tags
 
@@ -391,6 +395,8 @@ The role trust policy must allow `sts:SetContext`. Relevant condition keys ([IAM
 
 AWS recommends the `Null` check because `ForAllValues` evaluates to true when the key is missing ([IAM and STS condition keys](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html)). The context key-value pairs appear in CloudTrail under `AdditionalEventData`.
 
+Since 2026-11-25, trusted identity propagation is no longer limited to Identity Center. IAM federation can map an identity from the SAML assertion or OIDC token to the role session, and IAM Roles Anywhere can take it from the certificate. The identity then travels between roles and services without changes to each role's trust policy, and `GetWebIdentityToken` can put it in an outbound JWT ([What's New](https://aws.amazon.com/about-aws/whats-new/2026/11/aws-iam/)).
+
 ## 6. Role chaining
 
 **Definition**: "Role chaining is when you use a role to assume a second role. You can perform role chaining through the AWS Management Console by switching roles, the AWS CLI, or API" ([IAM roles](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html)).
@@ -539,8 +545,11 @@ Two cautions from AWS: a cross-account trust policy requiring MFA is only as str
 | `sts:RoleAuthorizedByIdp` | Bool | `AssumeRoleWithWebIdentity` | `true` if the token's `https://aws.amazon.com/roles` claim lists the requested role |
 | `sts:TaskPolicyArn` | ARN | `AssumeRoot` | Which root task policy may be used |
 | `sts:AWSServiceName` | String | `sts:GetServiceBearerToken` | Service the bearer token is for (e.g. CodeArtifact) |
-| `sts:DurationSeconds` | Numeric | `sts:GetServiceBearerToken`, `GetWebIdentityToken` | Token lifetime; "not applicable for AWS STS assume-role operations" |
+| `sts:DurationSeconds` | Numeric | `sts:GetServiceBearerToken`, `GetWebIdentityToken`, `GetScopedCredentials` | Token lifetime; "not applicable for AWS STS assume-role operations" |
 | `sts:IdentityTokenAudience` | ArrayOfString | `GetWebIdentityToken` | Allowed `aud` for outbound JWTs |
+| `sts:IdentityTokenScope` | ArrayOfString | `GetWebIdentityToken` | Allowed OAuth scopes for outbound JWTs |
+| `sts:SubjectMode` | String | `GetWebIdentityToken` | `AWSIdentity` or `OriginIdentity` |
+| `sts:TokenType` | String | `GetWebIdentityToken` | `AWSIdentity` or `JWT_SVID` |
 | `sts:SigningAlgorithm` | String | `GetWebIdentityToken` | `ES384` or `RS256` |
 
 Sources: [Service Authorization Reference](https://docs.aws.amazon.com/service-authorization/latest/reference/list_sts.html), [IAM and STS condition keys](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html). `sts:RoleAuthorizedByIdp` is always present on `AssumeRoleWithWebIdentity`, so use `Bool`, not `BoolIfExists`; if the claim exists but does not list the role, the call fails with `InvalidIdentityToken`.

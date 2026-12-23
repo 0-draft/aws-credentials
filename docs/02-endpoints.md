@@ -1,6 +1,6 @@
 # AWS STS Endpoints Deep Dive
 
-_Last verified: 2026-11-11. Every claim links to its source. Anything not confirmed in official AWS material is marked "(unverified)". Where AWS documents disagree with each other, both are quoted._
+_Last verified: 2026-11-11; the Region table again on 2026-12-24. Every claim links to its source. Anything not confirmed in official AWS material is marked "(unverified)". Where AWS documents disagree with each other, both are quoted._
 
 ## TL;DR
 
@@ -286,7 +286,7 @@ Both GovCloud and China use partition-scoped global pseudo-Regions in SDK metada
 
 ## Commercial Region endpoint table
 
-There are 34 commercial Regions: 17 default-enabled and 17 opt-in. The Region list comes from the AWS Knowledge MCP `list_regions` tool, queried on 2026-10-10, which also returns `eusc-de-east-1` and the two GovCloud Regions (covered above). Opt-in status comes from [Account Management: Enable or disable AWS Regions](https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-regions.html). Endpoints come from the [AWS General Reference](https://docs.aws.amazon.com/general/latest/gr/sts.html). Deactivation rules come from the [IAM table](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_temp_region-endpoints.html). PrivateLink availability comes from the [IAM VPC endpoint availability list](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_interface_vpc_endpoints.html).
+There are 35 commercial Regions: 17 default-enabled and 18 opt-in. The Region list comes from the AWS Knowledge MCP `list_regions` tool, queried on 2026-10-10, plus South America (Chile), which opened later ([AWS blog](https://aws.amazon.com/blogs/infrastructure-sustainability/now-open-aws-south-america-chile-region/)). The tool also returns `eusc-de-east-1` and the two GovCloud Regions (covered above). Opt-in status comes from [Account Management: Enable or disable AWS Regions](https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-regions.html). Endpoints come from the [AWS General Reference](https://docs.aws.amazon.com/general/latest/gr/sts.html). Deactivation rules come from the [IAM table](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_temp_region-endpoints.html). PrivateLink availability comes from the [IAM VPC endpoint availability list](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_interface_vpc_endpoints.html).
 
 | Region | Name | Type | Regional endpoint | Dual-stack endpoint | FIPS | STS can be deactivated | VPC endpoint listed in IAM doc |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -324,11 +324,12 @@ There are 34 commercial Regions: 17 default-enabled and 17 opt-in. The Region li
 | `me-central-1` | Middle East (UAE) | Opt-in | `sts.me-central-1.amazonaws.com` | `sts.me-central-1.api.aws` | None | No | Yes |
 | `me-south-1` | Middle East (Bahrain) | Opt-in | `sts.me-south-1.amazonaws.com` | `sts.me-south-1.api.aws` | None | No | Yes |
 | `mx-central-1` | Mexico (Central) | Opt-in | `sts.mx-central-1.amazonaws.com` | `sts.mx-central-1.api.aws` | None | No | Not listed |
+| `sa-west-1` | South America (Chile) | Opt-in | `sts.sa-west-1.amazonaws.com` | `sts.sa-west-1.api.aws` | None | No (by opt-in rule; Region missing from IAM table) | Not listed |
 
 Notes:
 
-- The IAM "AWS STS Regions and endpoints" table, as published on 2026-11-11, omits `ap-east-2` (Taipei) and `ap-southeast-6` (New Zealand). The General Reference includes both, and the Account Management guide lists both as opt-in.
-- "Not listed" means the Region is absent from the IAM User Guide's STS VPC endpoint list, which names 33 Regions as of 2026-10-10 ([IAM: interface VPC endpoints](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_interface_vpc_endpoints.html)). Whether those five Regions actually offer the endpoint is unverified. The list may simply be stale, because the PrivateLink service catalog lists `com.amazonaws.{region}.sts` without Region restrictions ([PrivateLink: AWS services that integrate](https://docs.aws.amazon.com/vpc/latest/privatelink/aws-services-privatelink-support.html)). Check with `aws ec2 describe-vpc-endpoint-services` in the target Region.
+- The IAM "AWS STS Regions and endpoints" table, as published on 2026-12-24, omits `ap-east-2` (Taipei), `ap-southeast-6` (New Zealand) and `sa-west-1` (Chile). The General Reference includes all three. The Account Management guide lists the first two as opt-in and does not list `sa-west-1` yet; its opt-in status, and so the count of 18, is inferred from the rule that every Region launched after 2019-03-20 is opt-in (unverified).
+- "Not listed" means the Region is absent from the IAM User Guide's STS VPC endpoint list, which names 33 Regions as of 2026-12-24 ([IAM: interface VPC endpoints](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_interface_vpc_endpoints.html)). Whether those six Regions actually offer the endpoint is unverified. The list may simply be stale, because the PrivateLink service catalog lists `com.amazonaws.{region}.sts` without Region restrictions ([PrivateLink: AWS services that integrate](https://docs.aws.amazon.com/vpc/latest/privatelink/aws-services-privatelink-support.html)). Check with `aws ec2 describe-vpc-endpoint-services` in the target Region.
 - FIPS dual-stack hostnames (`sts-fips.<region>.api.aws`) exist for the same six Regions that have FIPS.
 
 ## VPC interface endpoints (AWS PrivateLink)

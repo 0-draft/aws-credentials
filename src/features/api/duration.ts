@@ -110,12 +110,38 @@ export const DURATIONS: DurationRow[] = [
     },
   },
   {
+    op: "GetScopedCredentials",
+    family: "direct",
+    min: 1,
+    max: 129600,
+    note: {
+      en: "Never past the end of the calling session, which is also the default.",
+      ja: "呼び出し元セッションの期限は超えられません。既定もその期限までです。",
+    },
+  },
+  {
     op: "GetWebIdentityToken",
     family: "out",
     variant: { en: "JWT lifetime", ja: "JWT の寿命" },
     min: 60,
     def: 300,
     max: 3600,
+  },
+  {
+    op: "GetCertificate",
+    family: "out",
+    variant: { en: "certificate", ja: "証明書" },
+    min: 3600,
+    def: 43200,
+    max: 43200,
+  },
+  {
+    op: "IssueWorkloadIdentityContext",
+    family: "service",
+    variant: { en: "context", ja: "コンテキスト" },
+    min: 60,
+    def: 60,
+    max: 300,
   },
 ];
 

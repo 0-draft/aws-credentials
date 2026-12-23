@@ -1,6 +1,6 @@
 # AWS STS Operations, Security, and Troubleshooting
 
-_Last verified: 2026-10-10_
+_Last verified: 2026-10-10; quotas on 2026-12-24_
 
 This chapter covers how AWS Security Token Service (STS) behaves in production: what CloudTrail records, how quotas and throttling work, what it costs, every documented error and its fix, the threat model for temporary credentials, and a hardening checklist. Each claim links to its source. Claims marked "(unverified)" could not be confirmed in an official AWS source.
 
@@ -86,7 +86,8 @@ Source: [IAM User Guide: Logging sign-in events for temporary credentials](https
 - Requests by AWS service principals (for example a service assuming a service role) do not consume your account's STS quota ([same page](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html)).
 - For cross-account `AssumeRole`, only the calling account's quota is consumed, not the target account's ([same page](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html)).
 - Each Regional endpoint has its own per-account budget, and the global endpoint is separate from the Regional ones. After the 2025 change, global-endpoint requests from each additional originating Region receive their own independent quota ([quotas page](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html), [IAM monitoring at scale, part 2](https://aws.amazon.com/blogs/security/how-to-monitor-and-query-iam-resources-at-scale-part-2/)).
-- `AssumeRoleWithSAML`, `AssumeRoleWithWebIdentity`, `AssumeRoot`, `GetWebIdentityToken`, and `GetDelegatedAccessToken` are not on the documented shared-quota list, which names only AssumeRole, DecodeAuthorizationMessage, GetAccessKeyInfo, GetCallerIdentity, GetFederationToken and GetSessionToken ([IAM quotas](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html)). No separate limits are published for them.
+- `GetScopedCredentials` and `GetWebIdentityToken` each have their own default quota of 200 requests per second, per account, per Region ([same page](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html)).
+- `AssumeRoleWithSAML`, `AssumeRoleWithWebIdentity`, `AssumeRoot`, and `GetDelegatedAccessToken` are not on the documented shared-quota list, which names only AssumeRole, DecodeAuthorizationMessage, GetAccessKeyInfo, GetCallerIdentity, GetFederationToken and GetSessionToken ([IAM quotas](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html)). No separate limits are published for them.
 - Increases: the IAM quotas page says to "open a ticket with AWS support"; the STS rate quota is not managed through Service Quotas ([source](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html)). An older re:Post article says "You can't increase the AWS service rate quotas" ([re:Post](https://repost.aws/knowledge-center/iam-sts-throttling-error)). The two AWS sources conflict, and the IAM User Guide is the more authoritative.
 - Throttled calls return `ThrottlingException` (HTTP 400, "Your request rate is too high") per the [STS common errors](https://docs.aws.amazon.com/STS/latest/APIReference/CommonErrors.html); clients usually surface it as "Rate exceeded" ([re:Post](https://repost.aws/knowledge-center/iam-sts-throttling-error)).
 

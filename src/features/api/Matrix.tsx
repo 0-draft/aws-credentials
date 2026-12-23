@@ -15,6 +15,7 @@ const POLICY: Partial<Record<OpId, L>> = {
   GetFederationToken: { en: "Needed in practice", ja: "事実上必須" },
   AssumeRoot: { en: "Task policy only", ja: "タスクポリシーのみ" },
   GetDelegatedAccessToken: { en: "Partner template", ja: "パートナーのテンプレート" },
+  GetScopedCredentials: { en: "Scope-down policy", ja: "スコープダウンポリシー" },
 };
 
 const TAGS: Partial<Record<OpId, L>> = {
@@ -22,6 +23,7 @@ const TAGS: Partial<Record<OpId, L>> = {
   AssumeRoleWithSAML: { en: "From attributes", ja: "属性から" },
   AssumeRoleWithWebIdentity: { en: "From token claim", ja: "クレームから" },
   GetFederationToken: { en: "Up to 50", ja: "最大 50" },
+  GetScopedCredentials: { en: "Carried over", ja: "引き継ぐ" },
   GetWebIdentityToken: { en: "As JWT claims", ja: "JWT クレームとして" },
 };
 
@@ -82,7 +84,7 @@ function Durations({ op }: { op: OpId }) {
   );
 }
 
-/** All eleven operations side by side. Scrolls inside itself on phones. */
+/** All operations side by side. Scrolls inside itself on phones. */
 export function Matrix() {
   const { t } = useLang();
   return (
@@ -90,8 +92,8 @@ export function Matrix() {
       <table className="w-full min-w-[1440px] border-collapse text-left text-[0.85rem]">
         <caption className="sr-only">
           {t({
-            en: "Comparison of all 11 STS operations",
-            ja: "STS 全 11 オペレーションの比較",
+            en: "Comparison of all 15 STS operations",
+            ja: "STS 全 15 オペレーションの比較",
           })}
         </caption>
         <thead className="bg-[var(--sunk)]">

@@ -6,7 +6,7 @@
 
 ## The six classic issuance APIs
 
-STS is not one function. These six are the operations that hand back the classic three-part credential; the full list of all 11 STS operations, including `GetWebIdentityToken` for outbound federation, is in [API operations](../03-api-operations.md).
+STS is not one function. These six are the operations that hand a caller a new classic three-part credential (`GetScopedCredentials`, added in November 2026, narrows one you already have); the full list of all 15 STS operations, including `GetWebIdentityToken` for outbound federation, is in [API operations](../03-api-operations.md).
 
 | API | Entry requirement | Ceiling |
 | --- | --- | --- |
