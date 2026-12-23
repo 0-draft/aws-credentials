@@ -124,12 +124,12 @@ export const CATALOG: ConditionKey[] = [
     family: "sts",
     type: "Numeric",
     when: {
-      en: "sts:GetServiceBearerToken, GetWebIdentityToken (not the AssumeRole* calls)",
-      ja: "sts:GetServiceBearerToken、GetWebIdentityToken (AssumeRole* には効かない)",
+      en: "sts:GetServiceBearerToken, GetWebIdentityToken, GetScopedCredentials (not the AssumeRole* calls)",
+      ja: "sts:GetServiceBearerToken、GetWebIdentityToken、GetScopedCredentials (AssumeRole* には効かない)",
     },
     meaning: {
-      en: "Requested token lifetime in seconds.",
-      ja: "要求されたトークンの有効期間 (秒)。",
+      en: "Requested lifetime in seconds.",
+      ja: "要求された有効期間 (秒)。",
     },
   },
   {
@@ -150,6 +150,36 @@ export const CATALOG: ConditionKey[] = [
     meaning: {
       en: "Signing algorithm for the outbound JWT: ES384 or RS256.",
       ja: "アウトバウンド JWT の署名アルゴリズム。ES384 か RS256。",
+    },
+  },
+  {
+    key: "sts:IdentityTokenScope",
+    family: "sts",
+    type: "ArrayOfString",
+    when: { en: "GetWebIdentityToken", ja: "GetWebIdentityToken" },
+    meaning: {
+      en: "OAuth scopes the caller may put in the outbound JWT.",
+      ja: "アウトバウンド JWT に入れてよい OAuth スコープ。",
+    },
+  },
+  {
+    key: "sts:SubjectMode",
+    family: "sts",
+    type: "String",
+    when: { en: "GetWebIdentityToken", ja: "GetWebIdentityToken" },
+    meaning: {
+      en: "Whose identity goes in sub: AWSIdentity (the principal) or OriginIdentity (the person or workload behind the session).",
+      ja: "sub に誰を入れるか。AWSIdentity (プリンシパル) か OriginIdentity (セッションの背後にいる人やワークロード)。",
+    },
+  },
+  {
+    key: "sts:TokenType",
+    family: "sts",
+    type: "String",
+    when: { en: "GetWebIdentityToken", ja: "GetWebIdentityToken" },
+    meaning: {
+      en: "AWSIdentity for the usual JWT, or JWT_SVID for a SPIFFE JWT-SVID.",
+      ja: "通常の JWT なら AWSIdentity、SPIFFE の JWT-SVID なら JWT_SVID。",
     },
   },
   {

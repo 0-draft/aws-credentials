@@ -28,6 +28,9 @@ describe("condition key catalog", () => {
       "sts:DurationSeconds",
       "sts:IdentityTokenAudience",
       "sts:SigningAlgorithm",
+      "sts:IdentityTokenScope",
+      "sts:SubjectMode",
+      "sts:TokenType",
     ])
       expect(keys).toContain(k);
   });
