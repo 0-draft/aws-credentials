@@ -3,8 +3,8 @@
 
 # aws-credentials
 
-[![ci](https://github.com/0-draft/aws-credentials/actions/workflows/ci.yml/badge.svg)](https://github.com/0-draft/aws-credentials/actions/workflows/ci.yml)
-[![codeql](https://github.com/0-draft/aws-credentials/actions/workflows/codeql.yml/badge.svg)](https://github.com/0-draft/aws-credentials/actions/workflows/codeql.yml)
+> [!NOTE]
+> This repository was merged into AWS Notes and archived (2026-12-27). The site is now <https://0-draft.github.io/aws-notes/credentials/> and the source is [guides/credentials in 0-draft/aws-notes](https://github.com/0-draft/aws-notes/tree/main/guides/credentials). Nothing below is updated.
 
 AWS credentials, drawn. An interactive, bilingual (English / 日本語) explainer of how AWS credentials are issued and how they are used. Issuance: the AWS Security Token Service's global endpoint and every regional, FIPS, dual-stack and PrivateLink hostname, all 15 STS APIs, every path by which a workload or a person ends up holding temporary credentials, and the policies, limits and errors around them. Use: SigV4 and SigV4a signing computed live in the browser, presigned URLs and bearer API keys.
 

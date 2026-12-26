@@ -3,8 +3,8 @@
 
 # aws-credentials
 
-[![ci](https://github.com/0-draft/aws-credentials/actions/workflows/ci.yml/badge.svg)](https://github.com/0-draft/aws-credentials/actions/workflows/ci.yml)
-[![codeql](https://github.com/0-draft/aws-credentials/actions/workflows/codeql.yml/badge.svg)](https://github.com/0-draft/aws-credentials/actions/workflows/codeql.yml)
+> [!NOTE]
+> このリポジトリは AWS Notes に統合し、アーカイブしました (2026-12-27)。サイトは <https://0-draft.github.io/aws-notes/credentials/?lang=ja>、ソースは [0-draft/aws-notes の guides/credentials](https://github.com/0-draft/aws-notes/tree/main/guides/credentials) にあります。以下の内容は更新しません。
 
 AWS の認証情報を図解するサイトです。英語と日本語に対応したインタラクティブな解説で、認証情報がどう発行され、どう使われるかを扱います。発行の側では、AWS Security Token Service のグローバルエンドポイントと、リージョン・FIPS・デュアルスタック・PrivateLink の各ホスト名、STS の API 15 個すべて、ワークロードや人が一時認証情報を手にするまでの全経路、それにまつわるポリシー・上限・エラー。使う側では、ブラウザ内でその場で計算する SigV4 / SigV4a の署名、presigned URL、bearer 型の API キーです。
 
